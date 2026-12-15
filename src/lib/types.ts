@@ -10,6 +10,24 @@ export interface Pin {
   launch: string;
 }
 
+export type WidgetId =
+  | "search"
+  | "media"
+  | "stats"
+  | "weather"
+  | "clipboard"
+  | "drives"
+  | "screentime"
+  | "status"
+  | "clock";
+
+export interface Place {
+  name: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface Settings {
   layout: Layout;
   iconSize: number;
@@ -23,8 +41,11 @@ export interface Settings {
   hideOnFullscreen: boolean;
   clock24h: boolean;
   showSeconds: boolean;
-  showMedia: boolean;
   autostart: boolean;
+  pillWidgets: WidgetId[];
+  barWidgets: WidgetId[];
+  weatherPlace: Place | null;
+  fahrenheit: boolean;
   pins: Pin[];
   seeded: boolean;
 }
@@ -89,6 +110,29 @@ export interface About {
   blur: boolean;
 }
 
-export type PanelName = "launcher" | "control" | "calendar";
+export interface ClipItem {
+  id: number;
+  kind: "text" | "picture";
+  text: string;
+  length: number;
+  thumb: string | null;
+  width: number;
+  height: number;
+}
+
+export interface Drive {
+  letter: string;
+  label: string;
+  total: number;
+  free: number;
+}
+
+export interface ScreenTime {
+  today: number;
+  apps: { key: string; name: string; icon: string; seconds: number }[];
+  week: { date: string; seconds: number }[];
+}
+
+export type PanelName = "launcher" | "control" | "calendar" | "weather" | "clipboard" | "drives" | "screentime";
 
 export type MenuTarget = { kind: "app"; key: string; x: number } | { kind: "dock"; x: number };

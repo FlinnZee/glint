@@ -7,12 +7,12 @@
 use std::collections::HashMap;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter};
 
 use super::windows::{self, AppWindow};
-use super::{catalog, DockApp, WindowInfo, APPS_FOLDER};
+use super::{catalog, screentime, DockApp, WindowInfo, APPS_FOLDER};
 use crate::config::{self, Pin};
 use crate::shell::sentinel;
 use crate::util::Com;
@@ -126,6 +126,8 @@ fn run(app: AppHandle, wake: mpsc::Receiver<()>) {
     let _com = Com::multithreaded();
     let mut order: Vec<String> = Vec::new();
     let mut covered = false;
+    let mut looked = Instant::now();
+    let mut saved = Instant::now();
 
     loop {
         let settings = config::get();
@@ -151,6 +153,20 @@ fn run(app: AppHandle, wake: mpsc::Receiver<()>) {
         if now_covered != covered {
             covered = now_covered;
             dock::set_obscured(&app, covered);
+        }
+
+        // Capped, so a laptop that slept for a night does not book eight hours.
+        let since = looked.elapsed().min(Duration::from_secs(2));
+        looked = Instant::now();
+        if settings.uses("screentime") {
+            if let Some(active) = apps.iter().find(|app| app.active) {
+                let fullscreen = windows::covers_screen(front);
+                screentime::credit(&active.key, &active.name, &active.icon, since.as_millis() as u64, fullscreen);
+            }
+            if saved.elapsed() > Duration::from_secs(60) {
+                saved = Instant::now();
+                screentime::save();
+            }
         }
 
         match wake.recv_timeout(Duration::from_millis(400)) {

@@ -23,7 +23,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     IsWindow, PostMessageW, RegisterClassW, RegisterWindowMessageW, SetLayeredWindowAttributes, SetTimer, ShowWindow,
     TranslateMessage, EVENT_SYSTEM_FOREGROUND, LWA_ALPHA, MSG, SM_CYSCREEN, SPI_SETWORKAREA,
     SW_SHOWNOACTIVATE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CLOSE,
-    WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_QUERYENDSESSION, WM_SETTINGCHANGE, WM_TIMER,
+    WM_DEVICECHANGE, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_QUERYENDSESSION, WM_SETTINGCHANGE,
+    WM_TIMER,
     WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
@@ -31,6 +32,9 @@ use super::{taskbar, workarea};
 
 pub const WM_SYNC_BAND: u32 = WM_APP + 1;
 pub const WM_APPBAR: u32 = WM_APP + 2;
+
+const DBT_DEVICEARRIVAL: usize = 0x8000;
+const DBT_DEVICEREMOVECOMPLETE: usize = 0x8004;
 
 const CLASS: PCWSTR = w!("GlintSentinel");
 const HOTKEY_RESTORE: i32 = 0x474C; // "GL"
@@ -45,6 +49,8 @@ pub enum Signal {
     ScreenChanged,
     /// Another program's window came to the front.
     Foreground,
+    /// A drive was plugged in or taken out.
+    Drives,
 }
 
 type Handler = Box<dyn Fn(Signal) + Send + Sync>;
@@ -143,6 +149,13 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, message: u32, wparam: WPARAM, lpa
         WM_SYNC_BAND => {
             workarea::sync(hwnd);
             LRESULT(0)
+        }
+        WM_DEVICECHANGE => {
+            if matches!(wparam.0, DBT_DEVICEARRIVAL | DBT_DEVICEREMOVECOMPLETE) {
+                tell(Signal::Drives);
+            }
+            // TRUE: no objection to whatever is being asked
+            LRESULT(1)
         }
         WM_APPBAR => {
             if wparam.0 as u32 == ABN_POSCHANGED {

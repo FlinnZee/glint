@@ -9,7 +9,6 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use base64::Engine;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::{
@@ -19,7 +18,7 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_ICONONLY};
 
-use crate::util::wide;
+use crate::util::{png_data_url, wide};
 
 static CACHE: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
 
@@ -155,18 +154,6 @@ fn trim(image: Image) -> Image {
     Image { width: side, height: side, pixels }
 }
 
-fn encode(image: &Image) -> Option<Vec<u8>> {
-    let mut out = Vec::new();
-    {
-        let mut encoder = png::Encoder::new(&mut out, image.width as u32, image.height as u32);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_depth(png::BitDepth::Eight);
-        let mut writer = encoder.write_header().ok()?;
-        writer.write_image_data(&image.pixels).ok()?;
-    }
-    Some(out)
-}
-
 fn draw(source: &str, size: i32) -> Option<String> {
     let path = wide(source);
     let mut image = unsafe {
@@ -178,9 +165,8 @@ fn draw(source: &str, size: i32) -> Option<String> {
         image?
     };
     strip_frame(&mut image);
-    let png = encode(&trim(image))?;
-    let encoded = base64::engine::general_purpose::STANDARD.encode(png);
-    Some(format!("data:image/png;base64,{encoded}"))
+    let image = trim(image);
+    png_data_url(image.width as u32, image.height as u32, &image.pixels)
 }
 
 /// A data URL for the icon of `source`, or `None` when the shell has nothing for it.

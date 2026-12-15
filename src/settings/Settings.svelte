@@ -3,16 +3,20 @@
   import logo from "../../assets/glint.svg";
   import AppIcon from "../lib/AppIcon.svelte";
   import { backend } from "../lib/backend";
+  import { t } from "../lib/i18n";
   import Icon, { type IconName } from "../lib/Icon.svelte";
   import { change, dock } from "../lib/state.svelte";
-  import type { About } from "../lib/types";
+  import type { About, Place, WidgetId } from "../lib/types";
+  import { findPlaces } from "../lib/weather";
+  import { insertAt, widgets } from "../widgets/registry";
   import Row from "./Row.svelte";
   import Switch from "./Switch.svelte";
 
-  type Section = "look" | "behaviour" | "apps" | "about";
+  type Section = "look" | "widgets" | "behaviour" | "apps" | "about";
 
   const sections: { id: Section; label: string; icon: IconName }[] = [
     { id: "look", label: "Look", icon: "sun" },
+    { id: "widgets", label: "Widgets", icon: "widgets" },
     { id: "behaviour", label: "Behaviour", icon: "sliders" },
     { id: "apps", label: "Pinned apps", icon: "pin" },
     { id: "about", label: "About", icon: "bolt" },
@@ -35,6 +39,61 @@
   onMount(async () => {
     about = await backend.about();
   });
+
+  // each layout has its own list, and this page edits the one that is showing
+  const listName = $derived(settings.layout === "bar" ? "barWidgets" : "pillWidgets");
+  const active = $derived(settings[listName]);
+  const listed = $derived([
+    ...active.map((id) => widgets.find((widget) => widget.id === id)!).filter(Boolean),
+    ...widgets.filter((widget) => !active.includes(widget.id)),
+  ]);
+
+  function setWidget(id: WidgetId, on: boolean): void {
+    const next = active.filter((entry) => entry !== id);
+    if (on) next.splice(insertAt(next, id), 0, id);
+    void change({ [listName]: next });
+  }
+
+  function moveWidget(id: WidgetId, by: number): void {
+    const from = active.indexOf(id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= active.length) return;
+    const next = [...active];
+    next.splice(to, 0, ...next.splice(from, 1));
+    void change({ [listName]: next });
+  }
+
+  let placeQuery = $state("");
+  let places = $state<Place[]>([]);
+  let searching = $state(false);
+  let searchFailed = $state(false);
+
+  $effect(() => {
+    const query = placeQuery.trim();
+    searchFailed = false;
+    if (query.length < 2) {
+      places = [];
+      return;
+    }
+    // wait for a pause in the typing before asking the service
+    const timer = setTimeout(() => {
+      searching = true;
+      findPlaces(query)
+        .then((found) => (places = found))
+        .catch(() => {
+          places = [];
+          searchFailed = true;
+        })
+        .finally(() => (searching = false));
+    }, 350);
+    return () => clearTimeout(timer);
+  });
+
+  function pickPlace(place: Place | null): void {
+    placeQuery = "";
+    places = [];
+    void change({ weatherPlace: place });
+  }
 </script>
 
 <div class="window">
@@ -131,6 +190,76 @@
             {/each}
           </div>
         </Row>
+      {:else if section === "widgets"}
+        <p class="note">
+          {settings.layout === "bar"
+            ? t("What sits on the bar, next to the apps. The pill keeps a list of its own.")
+            : t("What sits on the pill, next to the apps. The bar keeps a list of its own.")}
+        </p>
+        <ul class="widgets">
+          {#each listed as widget (widget.id)}
+            {@const at = active.indexOf(widget.id)}
+            <li class:off={at < 0}>
+              <span class="glyph"><Icon name={widget.icon} size={18} /></span>
+              <div class="text">
+                <strong>{t(widget.name)}</strong>
+                <span>{t(widget.hint)}</span>
+              </div>
+              {#if at >= 0}
+                <button aria-label={t("Move {name} up", { name: t(widget.name) })} disabled={at === 0} onclick={() => moveWidget(widget.id, -1)}>
+                  <Icon name="up" size={15} />
+                </button>
+                <button
+                  aria-label={t("Move {name} down", { name: t(widget.name) })}
+                  disabled={at === active.length - 1}
+                  onclick={() => moveWidget(widget.id, 1)}
+                >
+                  <Icon name="down" size={15} />
+                </button>
+              {/if}
+              <Switch on={at >= 0} label={t(widget.name)} onchange={(on) => setWidget(widget.id, on)} />
+            </li>
+          {/each}
+        </ul>
+
+        <h3>{t("Weather")}</h3>
+        <Row
+          title={t("Place")}
+          hint={settings.weatherPlace
+            ? [settings.weatherPlace.name, settings.weatherPlace.region].filter(Boolean).join(", ")
+            : t("Type a town. Its coordinates are all that is sent to Open-Meteo.")}
+        >
+          <div class="place">
+            <input
+              type="text"
+              placeholder={t("Search for a town")}
+              spellcheck="false"
+              bind:value={placeQuery}
+            />
+            {#if settings.weatherPlace && !placeQuery}
+              <button class="plain" onclick={() => pickPlace(null)}>{t("Remove")}</button>
+            {/if}
+            {#if placeQuery.trim().length >= 2}
+              <ul class="found">
+                {#each places as place (`${place.latitude},${place.longitude}`)}
+                  <li>
+                    <button onclick={() => pickPlace(place)}>
+                      <strong>{place.name}</strong>
+                      <span class="clip">{place.region}</span>
+                    </button>
+                  </li>
+                {:else}
+                  <li class="none">
+                    {searching ? t("Searching…") : searchFailed ? t("The search did not answer.") : t("Nothing found.")}
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
+        </Row>
+        <Row title={t("Fahrenheit")}>
+          <Switch on={settings.fahrenheit} label={t("Fahrenheit")} onchange={(fahrenheit) => change({ fahrenheit })} />
+        </Row>
       {:else if section === "behaviour"}
         <Row title="Replace the Windows taskbar" hint="The taskbar is hidden while Glint runs and comes back when it quits.">
           <Switch on={settings.replaceTaskbar} label="Replace the Windows taskbar" onchange={(replaceTaskbar) => change({ replaceTaskbar })} />
@@ -165,9 +294,6 @@
           <Switch on={settings.showSeconds} label="Show seconds" onchange={(showSeconds) => change({ showSeconds })} />
         </Row>
 
-        <Row title="Now playing on the dock" hint="A small chip with the current track while something plays.">
-          <Switch on={settings.showMedia} label="Now playing on the dock" onchange={(showMedia) => change({ showMedia })} />
-        </Row>
       {:else if section === "apps"}
         {#if settings.pins.length === 0}
           <p class="empty">Nothing pinned yet. Right-click an app on the dock or in the launcher to pin it.</p>
@@ -403,6 +529,162 @@
   .swatches button.on {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+
+  .note {
+    margin: 0 0 12px;
+    color: var(--ink-soft);
+  }
+
+  h3 {
+    margin: 26px 0 2px;
+    font: 600 13px var(--font);
+    letter-spacing: 0.02em;
+    color: var(--ink-soft);
+  }
+
+  .widgets {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .widgets li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 6px 14px 6px 10px;
+    border-radius: 14px;
+    background: var(--tile);
+    border: 1px solid var(--rim-soft);
+  }
+
+  .widgets li.off {
+    background: none;
+  }
+
+  .widgets .glyph {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--tile);
+  }
+
+  .widgets .off .glyph {
+    color: var(--ink-faint);
+  }
+
+  .widgets .text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    margin-left: 4px;
+  }
+
+  .widgets .text strong {
+    font-weight: 600;
+  }
+
+  .widgets .text span {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .widgets li > button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--ink-soft);
+  }
+
+  .widgets li > button:hover:not(:disabled) {
+    background: var(--tile-hover);
+    color: var(--ink);
+  }
+
+  .widgets li > button:disabled {
+    opacity: 0.25;
+  }
+
+  .place {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .place input {
+    width: 220px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--rim-soft);
+    background: var(--tile);
+    user-select: text;
+  }
+
+  .place input::placeholder {
+    color: var(--ink-faint);
+  }
+
+  .plain {
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: var(--ink-soft);
+  }
+
+  .plain:hover {
+    background: var(--tile-hover);
+    color: var(--ink);
+  }
+
+  .found {
+    position: absolute;
+    z-index: 2;
+    top: 40px;
+    left: 0;
+    width: 300px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border-radius: 12px;
+    background: #1a1b21;
+    border: 1px solid var(--rim);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  }
+
+  .found button {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    text-align: left;
+  }
+
+  .found button:hover {
+    background: var(--tile-hover);
+  }
+
+  .found span {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .found .none {
+    padding: 8px 10px;
+    color: var(--ink-soft);
   }
 
   .empty {

@@ -132,6 +132,30 @@ button.tile:active {
   transform: scale(0.97);
 }
 
+/* A widget on the dock: one rounded cell, lit while its panel is open. */
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: calc(var(--icon) - 4px);
+  padding: 0 12px;
+  border-radius: 13px;
+  white-space: nowrap;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+
+.cell:hover {
+  background: var(--tile-hover);
+}
+
+.cell.open {
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
 .label {
   font-size: 11px;
   letter-spacing: 0.08em;

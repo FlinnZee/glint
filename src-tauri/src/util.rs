@@ -1,9 +1,11 @@
 use std::sync::mpsc;
 use std::sync::{Mutex, OnceLock};
 
+use base64::Engine;
 use windows::Win32::System::Com::{
     CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED,
 };
+use windows::Win32::System::SystemInformation::GetLocalTime;
 
 /// UTF-16, null terminated, for the W functions.
 pub fn wide(text: &str) -> Vec<u16> {
@@ -14,6 +16,26 @@ pub fn wide(text: &str) -> Vec<u16> {
 pub fn from_wide(buf: &[u16]) -> String {
     let len = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
     String::from_utf16_lossy(&buf[..len])
+}
+
+/// Straight-alpha RGBA to a PNG the web view can show as an image source.
+pub fn png_data_url(width: u32, height: u32, rgba: &[u8]) -> Option<String> {
+    let mut out = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut out, width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().ok()?;
+        writer.write_image_data(rgba).ok()?;
+    }
+    let encoded = base64::engine::general_purpose::STANDARD.encode(out);
+    Some(format!("data:image/png;base64,{encoded}"))
+}
+
+/// The local date as `2026-01-31`.
+pub fn today() -> String {
+    let now = unsafe { GetLocalTime() };
+    format!("{:04}-{:02}-{:02}", now.wYear, now.wMonth, now.wDay)
 }
 
 /// COM for the current thread, released when dropped.

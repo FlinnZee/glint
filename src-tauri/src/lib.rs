@@ -88,6 +88,7 @@ pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Setting
     if before.pins != after.pins || before.hide_on_fullscreen != after.hide_on_fullscreen {
         apps::watcher::nudge();
     }
+    system::clipboard::set_enabled(after.uses("clipboard"));
     announce_settings(app, after);
 }
 
@@ -116,6 +117,7 @@ pub(crate) fn open_settings(app: &AppHandle) {
 }
 
 pub(crate) fn quit(app: &AppHandle) {
+    apps::screentime::save();
     taskbar::leaving();
     shell::release_desktop();
     app.exit(0);
@@ -128,6 +130,7 @@ fn on_signal(app: &AppHandle, signal: Signal) {
             quit(app);
         }
         Signal::SessionEnding => {
+            apps::screentime::save();
             taskbar::leaving();
             shell::release_desktop();
         }
@@ -138,6 +141,14 @@ fn on_signal(app: &AppHandle, signal: Signal) {
             apps::watcher::nudge();
         }
         Signal::Foreground => apps::watcher::nudge(),
+        Signal::Drives => {
+            // the volume takes a moment to mount after the device shows up
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(900));
+                let _ = handle.emit("drives", system::drives::list());
+            });
+        }
     }
 }
 
@@ -172,6 +183,11 @@ fn setup(app: &AppHandle) {
     backdrop::set_look(settings.glass == Glass::Blur, settings.tint);
 
     guard::spawn();
+    system::clipboard::set_enabled(settings.uses("clipboard"));
+    let handle = app.clone();
+    system::clipboard::start(move || {
+        let _ = handle.emit("clipboard", system::clipboard::items());
+    });
     let handle = app.clone();
     sentinel::start(move |signal| on_signal(&handle, signal));
 
@@ -241,6 +257,14 @@ pub fn run() {
             ipc::media_control,
             ipc::media_cover,
             ipc::power_action,
+            ipc::clipboard_items,
+            ipc::clipboard_paste,
+            ipc::clipboard_remove,
+            ipc::clipboard_clear,
+            ipc::drives,
+            ipc::eject_drive,
+            ipc::screen_time,
+            ipc::reset_screen_time,
             ipc::open_page,
             ipc::open_settings,
             ipc::close_settings,

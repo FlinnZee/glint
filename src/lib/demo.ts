@@ -1,8 +1,9 @@
 // Stand-in backend for working on the UI in a normal browser tab. Nothing here ships
 // behaviour: it only has to answer the same commands with believable data.
 
+import { isoDate } from "./format";
 import { requestedSettings } from "./preview";
-import type { DockApp, Installed, Pulse, Settings } from "./types";
+import type { ClipItem, DockApp, Drive, Installed, Pulse, ScreenTime, Settings } from "./types";
 
 type Handler = (payload: unknown) => void;
 const handlers = new Map<string, Handler[]>();
@@ -53,8 +54,11 @@ let settings: Settings = {
   hideOnFullscreen: true,
   clock24h: true,
   showSeconds: false,
-  showMedia: true,
   autostart: false,
+  pillWidgets: ["media", "status", "clock"],
+  barWidgets: ["search", "media", "stats", "status", "clock"],
+  weatherPlace: { name: "Lisbon", region: "Portugal", latitude: 38.72, longitude: -9.14 },
+  fahrenheit: false,
   seeded: true,
   pins: ["files", "browser", "mail", "music"].map((key) => {
     const app = installed.find((a) => a.key === key)!;
@@ -102,6 +106,40 @@ const cover =
       `<stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#6b4dff"/></linearGradient></defs>` +
       `<rect width="96" height="96" fill="url(#g)"/><circle cx="64" cy="34" r="16" fill="#fff" fill-opacity=".35"/></svg>`,
   );
+
+let clips: ClipItem[] = [
+  { id: 4, kind: "text", text: "https://github.com/FlinnZee/glint", length: 33, thumb: null, width: 0, height: 0 },
+  { id: 3, kind: "picture", text: "", length: 0, thumb: cover, width: 1280, height: 720 },
+  {
+    id: 2,
+    kind: "text",
+    text: "Maximised windows stop above the dock.\nFullscreen apps get the whole screen.",
+    length: 77,
+    thumb: null,
+    width: 0,
+    height: 0,
+  },
+  { id: 1, kind: "text", text: "npm run dev", length: 11, thumb: null, width: 0, height: 0 },
+];
+
+let drives: Drive[] = [{ letter: "E", label: "Photos", total: 62_000_000_000, free: 21_400_000_000 }];
+
+function screenTime(): ScreenTime {
+  const day = (back: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() - back);
+    return isoDate(date);
+  };
+  const spent: [string, number][] = [["code", 7260], ["browser", 4380], ["music", 2100], ["mail", 960], ["files", 420]];
+  return {
+    today: spent.reduce((sum, [, seconds]) => sum + seconds, 0),
+    apps: spent.map(([key, seconds]) => {
+      const app = installed.find((entry) => entry.key === key)!;
+      return { key, name: app.name, icon: app.icon, seconds };
+    }),
+    week: [19800, 24100, 9000, 27300, 21600, 12400, 15120].map((seconds, i) => ({ date: day(6 - i), seconds })),
+  };
+}
 
 setInterval(() => {
   pulse.cpu = Math.max(3, Math.min(96, pulse.cpu + Math.round((Math.random() - 0.5) * 14)));
@@ -216,6 +254,24 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
     case "open_settings":
       window.open("?view=settings", "_blank");
       break;
+    case "clipboard_items":
+      return answer(clips);
+    case "clipboard_remove":
+      clips = clips.filter((clip) => clip.id !== args.id);
+      return answer(clips);
+    case "clipboard_clear":
+      clips = [];
+      break;
+    case "drives":
+      return answer(drives);
+    case "eject_drive":
+      drives = drives.filter((drive) => drive.letter !== args.letter);
+      emit("drives", drives);
+      return answer(drives);
+    case "screen_time":
+      return answer(screenTime());
+    case "reset_screen_time":
+      return answer({ today: 0, apps: [], week: [] });
   }
   return undefined as T;
 }

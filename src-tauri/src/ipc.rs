@@ -5,10 +5,10 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
-use crate::apps::{self, catalog, icons, watcher, windows, DockApp};
+use crate::apps::{self, catalog, icons, screentime, watcher, windows, DockApp};
 use crate::config::{self, Pin, Settings};
 use crate::shell::{backdrop, sentinel, workarea};
-use crate::system::{self, audio, brightness, media, network, power, Pulse};
+use crate::system::{self, audio, brightness, clipboard, drives, media, network, power, Pulse};
 use crate::util::{on_shell_thread, post_to_shell_thread};
 use crate::dock;
 
@@ -211,6 +211,50 @@ pub fn media_cover() -> Option<String> {
 #[tauri::command]
 pub fn power_action(action: String) -> Result<(), String> {
     power::run(&action)
+}
+
+#[tauri::command]
+pub fn clipboard_items() -> Vec<clipboard::Item> {
+    clipboard::items()
+}
+
+#[tauri::command]
+pub fn clipboard_paste(id: u32) {
+    clipboard::paste(id);
+}
+
+#[tauri::command]
+pub fn clipboard_remove(id: u32) -> Vec<clipboard::Item> {
+    clipboard::remove(id);
+    clipboard::items()
+}
+
+#[tauri::command]
+pub fn clipboard_clear() {
+    clipboard::clear();
+}
+
+#[tauri::command]
+pub async fn drives() -> Vec<drives::Drive> {
+    on_shell_thread(drives::list).await.unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn eject_drive(letter: String) -> Result<Vec<drives::Drive>, String> {
+    on_shell_thread(move || drives::eject(&letter).map(|()| drives::list()))
+        .await
+        .unwrap_or_else(|| Err("could not reach the shell thread".into()))
+}
+
+#[tauri::command]
+pub fn screen_time() -> screentime::Report {
+    screentime::report()
+}
+
+#[tauri::command]
+pub fn reset_screen_time() -> screentime::Report {
+    screentime::reset();
+    screentime::report()
 }
 
 /// The front end names a page, it never gets to pass a URI of its own.

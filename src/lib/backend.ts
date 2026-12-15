@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import * as demo from "./demo";
-import type { About, DockApp, Installed, Pulse, Settings } from "./types";
+import type { About, ClipItem, DockApp, Drive, Installed, Pulse, ScreenTime, Settings } from "./types";
 
 /** False when the page is opened in a plain browser (`npm run dev`), where a stand-in backend answers. */
 export const native = "__TAURI_INTERNALS__" in window;
@@ -43,6 +43,15 @@ export const backend = {
   mediaControl: (action: "toggle" | "next" | "previous") => call<void>("media_control", { action }),
   mediaCover: () => call<string | null>("media_cover"),
   power: (action: "lock" | "sleep" | "signout" | "restart" | "shutdown") => call<void>("power_action", { action }),
+
+  clipboardItems: () => call<ClipItem[]>("clipboard_items"),
+  clipboardPaste: (id: number) => call<void>("clipboard_paste", { id }),
+  clipboardRemove: (id: number) => call<ClipItem[]>("clipboard_remove", { id }),
+  clipboardClear: () => call<void>("clipboard_clear"),
+  drives: () => call<Drive[]>("drives"),
+  ejectDrive: (letter: string) => call<Drive[]>("eject_drive", { letter }),
+  screenTime: () => call<ScreenTime>("screen_time"),
+  resetScreenTime: () => call<ScreenTime>("reset_screen_time"),
 
   openPage: (page: string) => call<void>("open_page", { page }),
   openSettings: () => call<void>("open_settings"),

@@ -1,5 +1,6 @@
 import { backend, on } from "./backend";
-import type { DockApp, MenuTarget, PanelName, Pulse, Settings } from "./types";
+import type { ClipItem, DockApp, Drive, MenuTarget, PanelName, Pulse, ScreenTime, Settings, WidgetId } from "./types";
+import type { Forecast } from "./weather";
 
 const defaults: Settings = {
   layout: "pill",
@@ -14,8 +15,11 @@ const defaults: Settings = {
   hideOnFullscreen: true,
   clock24h: true,
   showSeconds: false,
-  showMedia: true,
   autostart: false,
+  pillWidgets: ["media", "status", "clock"],
+  barWidgets: ["search", "media", "stats", "status", "clock"],
+  weatherPlace: null,
+  fahrenheit: false,
   pins: [],
   seeded: false,
 };
@@ -47,7 +51,21 @@ export const dock = $state({
   tucked: false,
   /** False where the system cannot blur behind the dock; the glass is drawn solid then. */
   blur: true,
+
+  clips: [] as ClipItem[],
+  drives: [] as Drive[],
+  screenTime: null as ScreenTime | null,
+  forecast: null as Forecast | null,
 });
+
+/** The widgets on the dock right now, in order. */
+export function shownWidgets(): WidgetId[] {
+  return dock.settings.layout === "bar" ? dock.settings.barWidgets : dock.settings.pillWidgets;
+}
+
+export function shows(widget: WidgetId): boolean {
+  return shownWidgets().includes(widget);
+}
 
 let coverOf = "";
 
@@ -68,6 +86,8 @@ export async function connect(): Promise<void> {
   on<Settings>("settings", (settings) => (dock.settings = settings));
   on<DockApp[]>("apps", (apps) => (dock.apps = apps));
   on<Pulse>("pulse", takePulse);
+  on<ClipItem[]>("clipboard", (clips) => (dock.clips = clips));
+  on<Drive[]>("drives", (drives) => (dock.drives = drives));
 
   const [settings, apps, pulse, about] = await Promise.all([
     backend.settings(),
@@ -79,6 +99,8 @@ export async function connect(): Promise<void> {
   dock.settings = settings;
   dock.apps = apps;
   takePulse(pulse);
+  void backend.clipboardItems().then((clips) => (dock.clips = clips));
+  void backend.drives().then((drives) => (dock.drives = drives));
 
   setInterval(() => (dock.now = new Date()), 1000);
 }

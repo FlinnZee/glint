@@ -1,27 +1,65 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, type Component } from "svelte";
   import { backend, on } from "../lib/backend";
+  import { t } from "../lib/i18n";
   import Icon from "../lib/Icon.svelte";
   import { growth, magnify } from "../lib/magnify";
   import { openRequestedPanel } from "../lib/preview";
   import { watchShape } from "../lib/shape";
-  import { closeAll, dock, openMenu, toggle } from "../lib/state.svelte";
+  import { closeAll, dock, openMenu, shownWidgets, toggle } from "../lib/state.svelte";
+  import type { PanelName, WidgetId } from "../lib/types";
   import AppMenu from "../panels/AppMenu.svelte";
   import CalendarPanel from "../panels/CalendarPanel.svelte";
+  import ClipboardPanel from "../panels/ClipboardPanel.svelte";
   import ControlCenter from "../panels/ControlCenter.svelte";
+  import DrivesPanel from "../panels/DrivesPanel.svelte";
   import Launcher from "../panels/Launcher.svelte";
+  import ScreenTimePanel from "../panels/ScreenTimePanel.svelte";
+  import WeatherPanel from "../panels/WeatherPanel.svelte";
+  import ClipboardWidget from "../widgets/ClipboardWidget.svelte";
+  import DrivesWidget from "../widgets/DrivesWidget.svelte";
+  import MediaWidget from "../widgets/MediaWidget.svelte";
+  import ScreenTimeWidget from "../widgets/ScreenTimeWidget.svelte";
+  import SearchWidget from "../widgets/SearchWidget.svelte";
+  import StatsWidget from "../widgets/StatsWidget.svelte";
+  import WeatherWidget from "../widgets/WeatherWidget.svelte";
   import AppButton from "./AppButton.svelte";
   import ClockTile from "./ClockTile.svelte";
-  import MediaChip from "./MediaChip.svelte";
   import StatusCluster from "./StatusCluster.svelte";
 
   const GAP = 8;
+
+  const parts: Record<WidgetId, Component> = {
+    search: SearchWidget,
+    media: MediaWidget,
+    stats: StatsWidget,
+    weather: WeatherWidget,
+    clipboard: ClipboardWidget,
+    drives: DrivesWidget,
+    screentime: ScreenTimeWidget,
+    status: StatusCluster,
+    clock: ClockTile,
+  };
+
+  const panels: Record<PanelName, Component> = {
+    launcher: Launcher,
+    control: ControlCenter,
+    calendar: CalendarPanel,
+    weather: WeatherPanel,
+    clipboard: ClipboardPanel,
+    drives: DrivesPanel,
+    screentime: ScreenTimePanel,
+  };
 
   const settings = $derived(dock.settings);
   const bar = $derived(settings.layout === "bar");
   const margin = $derived(bar ? 8 : 10);
   const height = $derived(settings.iconSize + 20);
   const busy = $derived(dock.panel !== null || dock.menu !== null);
+  const shown = $derived(shownWidgets());
+  // In the bar everything up to the search field stays with the apps on the left and
+  // the rest goes to the far end.
+  const split = $derived(bar ? shown.indexOf("search") : -2);
 
   // In the pill the row of icons may swell equally to both sides and the pill grows
   // around it. In the bar it is pinned to the left and has the whole bar to spill into.
@@ -82,12 +120,11 @@
   style:--dock-height="{height}px"
   style:--margin="{margin}px"
 >
-  {#if dock.panel === "launcher"}
-    <Launcher />
-  {:else if dock.panel === "control"}
-    <ControlCenter />
-  {:else if dock.panel === "calendar"}
-    <CalendarPanel />
+  {#if dock.panel}
+    {#key dock.panel}
+      {@const Open = panels[dock.panel]}
+      <Open />
+    {/key}
   {/if}
   {#if dock.menu}
     <AppMenu target={dock.menu} />
@@ -104,7 +141,7 @@
       <button
         class="start"
         class:open={dock.panel === "launcher"}
-        aria-label="Apps"
+        aria-label={t("Apps")}
         onclick={(event) => toggle("launcher", event.currentTarget)}
       >
         <Icon name="grid" size={22} />
@@ -118,32 +155,19 @@
         {/each}
       </div>
 
-      {#if bar}
-        <button class="search" onclick={(event) => toggle("launcher", event.currentTarget)}>
-          <Icon name="search" size={16} />
-          <span>Search apps</span>
-        </button>
-        <span class="spacer"></span>
-      {:else}
+      {#if !bar}
         <span class="rule"></span>
+      {:else if split < 0}
+        <span class="spacer"></span>
       {/if}
 
-      {#if settings.showMedia && dock.pulse.media}
-        <MediaChip media={dock.pulse.media} wide={bar} />
-      {/if}
-
-      {#if bar}
-        <button class="stats numeric" onclick={() => backend.openPage("taskmanager")} title="Open Task Manager">
-          <Icon name="pulse" size={16} />
-          <span>{dock.pulse.cpu}%</span>
-          <span class="faint">CPU</span>
-          <span>{dock.pulse.memory}%</span>
-          <span class="faint">RAM</span>
-        </button>
-      {/if}
-
-      <StatusCluster />
-      <ClockTile />
+      {#each shown as id, i (id)}
+        {@const Part = parts[id]}
+        <Part />
+        {#if i === split}
+          <span class="spacer"></span>
+        {/if}
+      {/each}
     </div>
 
     {#if settings.autoHide}
@@ -278,45 +302,4 @@
     margin-inline: 0 calc(var(--breathe, 0px) * 2);
   }
 
-  .search,
-  .stats {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: none;
-    height: calc(var(--icon) - 4px);
-    padding: 0 14px;
-    border-radius: 13px;
-    background: var(--tile);
-    border: 1px solid var(--rim-soft);
-    color: var(--ink-soft);
-    transition: background 0.14s;
-  }
-
-  .search {
-    width: 220px;
-    margin-left: 10px;
-  }
-
-  .search:hover,
-  .stats:hover {
-    background: var(--tile-hover);
-  }
-
-  .stats {
-    gap: 5px;
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .stats .faint {
-    margin-right: 6px;
-    font-weight: 400;
-    font-size: 11px;
-    color: var(--ink-faint);
-  }
-
-  .stats .faint:last-child {
-    margin-right: 0;
-  }
 </style>

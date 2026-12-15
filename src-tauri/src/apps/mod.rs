@@ -2,6 +2,7 @@
 
 pub mod catalog;
 pub mod icons;
+pub mod screentime;
 pub mod watcher;
 pub mod windows;
 

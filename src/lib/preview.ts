@@ -6,8 +6,9 @@
 // an open panel, which is how the pictures in the README are taken:
 //
 //   http://localhost:1420/?layout=bar&panel=control
+//   http://localhost:1420/?widgets=weather,clipboard,status,clock&panel=weather
 
-import type { Settings } from "./types";
+import type { Settings, WidgetId } from "./types";
 
 // not imported from backend.ts, which pulls in the stand-in backend, which needs this file
 const native = "__TAURI_INTERNALS__" in window;
@@ -17,6 +18,10 @@ const triggers: Record<string, string> = {
   launcher: "Apps",
   control: "Control center",
   calendar: "Calendar",
+  weather: "Weather",
+  clipboard: "Clipboard",
+  drives: "USB drives",
+  screentime: "Screen time",
 };
 
 export function markPreview(): void {
@@ -32,6 +37,12 @@ export function requestedSettings(): Partial<Settings> {
   if (glass === "blur" || glass === "solid") wanted.glass = glass;
   const accent = query.get("accent");
   if (accent && /^[0-9a-f]{6}$/i.test(accent)) wanted.accent = `#${accent}`;
+  const widgets = query.get("widgets");
+  if (widgets) {
+    const list = widgets.split(",") as WidgetId[];
+    wanted.pillWidgets = list;
+    wanted.barWidgets = list;
+  }
   return wanted;
 }
 

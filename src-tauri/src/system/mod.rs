@@ -2,6 +2,8 @@
 
 pub mod audio;
 pub mod brightness;
+pub mod clipboard;
+pub mod drives;
 pub mod media;
 pub mod network;
 pub mod power;

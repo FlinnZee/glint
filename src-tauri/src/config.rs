@@ -35,6 +35,25 @@ pub struct Pin {
     pub launch: String,
 }
 
+/// Where the weather widget looks. Chosen in settings, never guessed from the network.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Place {
+    pub name: String,
+    #[serde(default)]
+    pub region: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+/// Everything that can sit on the dock next to the apps.
+pub const WIDGETS: [&str; 9] =
+    ["search", "media", "stats", "weather", "clipboard", "drives", "screentime", "status", "clock"];
+
+fn names(list: &[&str]) -> Vec<String> {
+    list.iter().map(|id| id.to_string()).collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -51,8 +70,12 @@ pub struct Settings {
     pub hide_on_fullscreen: bool,
     pub clock_24h: bool,
     pub show_seconds: bool,
-    pub show_media: bool,
     pub autostart: bool,
+    /// Widgets in the order they appear, one list per layout.
+    pub pill_widgets: Vec<String>,
+    pub bar_widgets: Vec<String>,
+    pub weather_place: Option<Place>,
+    pub fahrenheit: bool,
     pub pins: Vec<Pin>,
     /// False until the first start has imported the taskbar pins.
     pub seeded: bool,
@@ -73,8 +96,11 @@ impl Default for Settings {
             hide_on_fullscreen: true,
             clock_24h: true,
             show_seconds: false,
-            show_media: true,
             autostart: false,
+            pill_widgets: names(&["media", "status", "clock"]),
+            bar_widgets: names(&["search", "media", "stats", "status", "clock"]),
+            weather_place: None,
+            fahrenheit: false,
             pins: Vec::new(),
             seeded: false,
         }
@@ -92,6 +118,23 @@ impl Settings {
         // one entry per app, first one wins
         let mut seen = std::collections::HashSet::new();
         self.pins.retain(|pin| !pin.key.is_empty() && seen.insert(pin.key.clone()));
+
+        for list in [&mut self.pill_widgets, &mut self.bar_widgets] {
+            let mut seen = std::collections::HashSet::new();
+            list.retain(|id| WIDGETS.contains(&id.as_str()) && seen.insert(id.clone()));
+        }
+        if let Some(place) = &self.weather_place {
+            let sane = place.latitude.abs() <= 90.0 && place.longitude.abs() <= 180.0 && !place.name.trim().is_empty();
+            if !sane {
+                self.weather_place = None;
+            }
+        }
+    }
+
+    /// True when the widget is on the dock in either layout. Background work for a
+    /// widget follows this, so switching layouts does not stop and restart it.
+    pub fn uses(&self, widget: &str) -> bool {
+        self.pill_widgets.iter().chain(&self.bar_widgets).any(|id| id == widget)
     }
 }
 
@@ -121,6 +164,12 @@ fn read() -> Option<Settings> {
             return None;
         }
     };
+    // 0.1 had a switch for the now-playing chip instead of a list of widgets
+    let old: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    if old.get("pillWidgets").is_none() && old.get("showMedia") == Some(&Value::Bool(false)) {
+        settings.pill_widgets.retain(|id| id != "media");
+        settings.bar_widgets.retain(|id| id != "media");
+    }
     settings.tidy();
     Some(settings)
 }
@@ -219,5 +268,16 @@ mod tests {
         assert_eq!(settings.tint, 1.0);
         assert_eq!(settings.accent, "#ffc857");
         assert_eq!(settings.pins.len(), 2);
+    }
+
+    #[test]
+    fn widget_lists_lose_strangers_and_repeats() {
+        let mut settings = Settings {
+            pill_widgets: names(&["clock", "toaster", "clock", "weather"]),
+            ..Settings::default()
+        };
+        settings.tidy();
+        assert_eq!(settings.pill_widgets, ["clock", "weather"]);
+        assert!(settings.uses("weather") && !settings.uses("toaster"));
     }
 }
