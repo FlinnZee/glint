@@ -1,0 +1,94 @@
+// Mirrors of the structs the backend serialises. Keep in step with src-tauri/src.
+
+export type Layout = "pill" | "bar";
+export type GlassKind = "blur" | "solid";
+
+export interface Pin {
+  key: string;
+  name: string;
+  icon: string;
+  launch: string;
+}
+
+export interface Settings {
+  layout: Layout;
+  iconSize: number;
+  magnify: boolean;
+  glass: GlassKind;
+  tint: number;
+  accent: string;
+  replaceTaskbar: boolean;
+  reserveSpace: boolean;
+  autoHide: boolean;
+  hideOnFullscreen: boolean;
+  clock24h: boolean;
+  showSeconds: boolean;
+  showMedia: boolean;
+  autostart: boolean;
+  pins: Pin[];
+  seeded: boolean;
+}
+
+export interface WindowInfo {
+  id: string;
+  title: string;
+  minimized: boolean;
+  active: boolean;
+}
+
+export interface DockApp {
+  key: string;
+  name: string;
+  icon: string;
+  launch: string;
+  pinned: boolean;
+  active: boolean;
+  windows: WindowInfo[];
+}
+
+export interface Installed {
+  id: string;
+  key: string;
+  name: string;
+  icon: string;
+  launch: string;
+}
+
+export interface Network {
+  kind: "wifi" | "wired" | "none";
+  name: string;
+  bars: number;
+  online: boolean;
+}
+
+export interface Media {
+  title: string;
+  artist: string;
+  playing: boolean;
+  art: string;
+}
+
+export interface Pulse {
+  cpu: number;
+  memory: number;
+  uptime: number;
+  battery: { percent: number; charging: boolean } | null;
+  volume: number | null;
+  muted: boolean;
+  brightness: number | null;
+  network: Network;
+  bluetooth: boolean | null;
+  media: Media | null;
+}
+
+export interface About {
+  version: string;
+  author: string;
+  repository: string;
+  dataFolder: string;
+  blur: boolean;
+}
+
+export type PanelName = "launcher" | "control" | "calendar";
+
+export type MenuTarget = { kind: "app"; key: string; x: number } | { kind: "dock"; x: number };

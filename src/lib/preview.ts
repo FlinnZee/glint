@@ -1,0 +1,43 @@
+// Extras for the browser preview (`npm run dev` without the desktop shell).
+//
+// The real dock has the desktop behind it and gets its blur from the compositor. A
+// browser tab has neither, so the stylesheet paints a stand-in wallpaper and blurs it
+// with CSS whenever `data-preview` is set. The address can also ask for a layout and
+// an open panel, which is how the pictures in the README are taken:
+//
+//   http://localhost:1420/?layout=bar&panel=control
+
+import type { Settings } from "./types";
+
+// not imported from backend.ts, which pulls in the stand-in backend, which needs this file
+const native = "__TAURI_INTERNALS__" in window;
+const query = new URLSearchParams(location.search);
+
+const triggers: Record<string, string> = {
+  launcher: "Apps",
+  control: "Control center",
+  calendar: "Calendar",
+};
+
+export function markPreview(): void {
+  if (!native) document.documentElement.dataset.preview = "";
+}
+
+/** Settings the address asks for, on top of the stand-in defaults. */
+export function requestedSettings(): Partial<Settings> {
+  const wanted: Partial<Settings> = {};
+  const layout = query.get("layout");
+  if (layout === "bar" || layout === "pill") wanted.layout = layout;
+  const glass = query.get("glass");
+  if (glass === "blur" || glass === "solid") wanted.glass = glass;
+  const accent = query.get("accent");
+  if (accent && /^[0-9a-f]{6}$/i.test(accent)) wanted.accent = `#${accent}`;
+  return wanted;
+}
+
+/** Call once the dock is on screen. */
+export function openRequestedPanel(): void {
+  if (native) return;
+  const label = triggers[query.get("panel") ?? ""];
+  if (label) document.querySelector<HTMLElement>(`.dock [aria-label="${label}"]`)?.click();
+}
