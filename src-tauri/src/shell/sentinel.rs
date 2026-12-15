@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowW, GetMessageW, GetSystemMetrics,
     GetWindowThreadProcessId,
     IsWindow, PostMessageW, RegisterClassW, RegisterWindowMessageW, SetLayeredWindowAttributes, SetTimer, ShowWindow,
-    TranslateMessage, EVENT_SYSTEM_FOREGROUND, LWA_ALPHA, MSG, SM_CYSCREEN, SPI_SETWORKAREA,
+    TranslateMessage, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZESTART, LWA_ALPHA, MSG, SM_CYSCREEN, SPI_SETWORKAREA,
     SW_SHOWNOACTIVATE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CLOSE,
     WM_DEVICECHANGE, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_QUERYENDSESSION, WM_SETTINGCHANGE,
     WM_TIMER,
@@ -52,6 +52,8 @@ pub enum Signal {
     Foreground,
     /// A drive was plugged in or taken out.
     Drives,
+    /// This window is on its way down to the dock.
+    Minimised(isize),
 }
 
 type Handler = Box<dyn Fn(Signal) + Send + Sync>;
@@ -123,6 +125,21 @@ unsafe extern "system" fn foreground_changed(
     if !hwnd.is_invalid() {
         LAST_FOREIGN.store(hwnd.0 as isize, Ordering::SeqCst);
         tell(Signal::Foreground);
+    }
+}
+
+unsafe extern "system" fn minimise_started(
+    _hook: HWINEVENTHOOK,
+    _event: u32,
+    hwnd: HWND,
+    object: i32,
+    _child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    // 0 is the window itself, as opposed to a caret or a scroll bar inside it
+    if !hwnd.is_invalid() && object == 0 {
+        tell(Signal::Minimised(hwnd.0 as isize));
     }
 }
 
@@ -246,6 +263,16 @@ fn run() {
             EVENT_SYSTEM_FOREGROUND,
             None,
             Some(foreground_changed),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
+
+        let _minimise_hook = SetWinEventHook(
+            EVENT_SYSTEM_MINIMIZESTART,
+            EVENT_SYSTEM_MINIMIZESTART,
+            None,
+            Some(minimise_started),
             0,
             0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,

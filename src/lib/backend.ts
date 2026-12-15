@@ -25,6 +25,9 @@ export const backend = {
   reserve: (height: number) => call<void>("reserve", { height }),
   focusDock: () => call<void>("focus_dock"),
   releaseFocus: () => call<void>("release_focus"),
+  setIconSpots: (spots: [string, number, number, number, number][]) => call<void>("set_icon_spots", { spots }),
+  showPreviews: (holes: { id: string; x: number; y: number; width: number; height: number }[]) =>
+    call<void>("show_previews", { holes }),
   startImage: () => call<string | null>("start_image"),
   chooseStartImage: () => call<Settings>("choose_start_image"),
   clearStartImage: () => call<Settings>("clear_start_image"),

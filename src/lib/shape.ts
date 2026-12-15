@@ -4,6 +4,10 @@
 // compositor blurs, and the areas that take the mouse (`data-hot`). Everything else in
 // the window is treated as if it was not there.
 //
+// Two smaller lists ride along: where each app's icon is (`data-spot`), for windows
+// flying into it, and the holes in a preview card (`data-shot`) that the compositor
+// fills with a live picture of a window.
+//
 // Rather than hooking every animation, any change in the document starts a short burst
 // of per-frame measuring. Identical measurements are not sent twice, so a burst over a
 // still layout costs a handful of getBoundingClientRect calls and nothing else.
@@ -16,6 +20,8 @@ let until = 0;
 let frame = 0;
 let fallback = 0;
 let sent = "";
+let sentSpots = "";
+let sentShots = "";
 let announced = false;
 
 function round(value: number): number {
@@ -39,7 +45,34 @@ function measure(): { glass: number[][]; hot: number[][] } {
   return { glass, hot };
 }
 
+function boxes(attribute: string): [string, number, number, number, number][] {
+  const found: [string, number, number, number, number][] = [];
+  for (const el of document.querySelectorAll<HTMLElement>(`[${attribute}]`)) {
+    const box = el.getBoundingClientRect();
+    if (box.width < 1 || box.height < 1) continue;
+    found.push([el.getAttribute(attribute) ?? "", round(box.left), round(box.top), round(box.width), round(box.height)]);
+  }
+  return found;
+}
+
+function sendExtras(): void {
+  const spots = boxes("data-spot");
+  const spotsKey = JSON.stringify(spots);
+  if (spotsKey !== sentSpots) {
+    sentSpots = spotsKey;
+    void backend.setIconSpots(spots);
+  }
+
+  const shots = boxes("data-shot");
+  const shotsKey = JSON.stringify(shots);
+  if (shotsKey !== sentShots) {
+    sentShots = shotsKey;
+    void backend.showPreviews(shots.map(([id, x, y, width, height]) => ({ id, x, y, width, height })));
+  }
+}
+
 function send(): void {
+  sendExtras();
   const { glass, hot } = measure();
   const key = JSON.stringify([glass, hot]);
   if (key === sent) return;

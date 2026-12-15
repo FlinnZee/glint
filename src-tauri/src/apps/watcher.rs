@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter};
 
 use super::windows::{self, AppWindow};
 use super::{catalog, screentime, DockApp, WindowInfo, APPS_FOLDER};
+use crate::shell::thumbs;
 use crate::config::{self, Pin};
 use crate::shell::sentinel;
 use crate::util::Com;
@@ -32,6 +33,13 @@ pub fn nudge() {
 
 pub fn latest() -> Vec<DockApp> {
     LATEST.lock().map(|apps| apps.clone()).unwrap_or_default()
+}
+
+/// The dock icon a window belongs to.
+pub fn key_of(hwnd: isize) -> Option<String> {
+    let id = hwnd.to_string();
+    let apps = LATEST.lock().ok()?;
+    apps.iter().find(|app| app.windows.iter().any(|window| window.id == id)).map(|app| app.key.clone())
 }
 
 /// The window the user is working in. While the dock itself has focus that is whatever
@@ -143,6 +151,10 @@ fn run(app: AppHandle, wake: mpsc::Receiver<()>) {
         };
         if changed {
             let _ = app.emit("apps", &apps);
+        }
+
+        if settings.minimize_animation {
+            thumbs::note_places(open.iter().map(|w| w.hwnd));
         }
 
         // step aside for games, videos and presentations

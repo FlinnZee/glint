@@ -42,6 +42,8 @@ struct Frame {
 static FRAME: Mutex<Frame> = Mutex::new(Frame { x: 0, y: 0, scale: 1.0 });
 /// Screen rectangles that take the mouse.
 static HOT: Mutex<Vec<RECT>> = Mutex::new(Vec::new());
+/// Where each app's icon is on screen, for things that fly to it.
+static SPOTS: Mutex<Vec<(String, RECT)>> = Mutex::new(Vec::new());
 static OBSCURED: AtomicBool = AtomicBool::new(false);
 static REVEALED: AtomicBool = AtomicBool::new(false);
 
@@ -152,6 +154,33 @@ pub fn set_shape(glass: &[[f64; 5]], hot: &[[f64; 4]]) {
     if let Ok(mut current) = HOT.lock() {
         *current = rects;
     }
+}
+
+/// A rectangle in CSS pixels inside the dock window, as screen pixels.
+pub fn to_screen(x: f64, y: f64, width: f64, height: f64) -> Option<RECT> {
+    let frame = FRAME.lock().map(|f| *f).ok()?;
+    let px = |value: f64| (value * frame.scale).round() as i32;
+    Some(RECT {
+        left: frame.x + px(x),
+        top: frame.y + px(y),
+        right: frame.x + px(x + width),
+        bottom: frame.y + px(y + height),
+    })
+}
+
+pub fn set_spots(spots: Vec<(String, RECT)>) {
+    if let Ok(mut current) = SPOTS.lock() {
+        *current = spots;
+    }
+}
+
+/// The icon of `key`, unless the dock is out of sight.
+pub fn spot(key: &str) -> Option<RECT> {
+    if OBSCURED.load(Ordering::SeqCst) || !REVEALED.load(Ordering::SeqCst) {
+        return None;
+    }
+    let spots = SPOTS.lock().ok()?;
+    spots.iter().find(|(owner, _)| owner == key).map(|(_, rect)| *rect)
 }
 
 fn show(app: &AppHandle, visible: bool) {

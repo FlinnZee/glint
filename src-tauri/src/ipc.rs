@@ -1,7 +1,7 @@
 //! The commands the front end can call. Kept thin: each one hands over to the module
 //! that knows how to do the work.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
@@ -9,6 +9,7 @@ use crate::apps::{self, catalog, icons, screentime, watcher, windows, DockApp};
 use crate::config::{self, Pin, Settings};
 use crate::shell::{backdrop, sentinel, workarea};
 use crate::system::{self, audio, brightness, clipboard, drives, media, network, power, Pulse};
+use crate::shell::thumbs;
 use crate::startbutton;
 use crate::util::{on_shell_thread, post_to_shell_thread};
 use crate::dock;
@@ -217,6 +218,47 @@ pub fn media_cover() -> Option<String> {
 #[tauri::command]
 pub fn power_action(action: String) -> Result<(), String> {
     power::run(&action)
+}
+
+#[derive(Deserialize)]
+pub struct Hole {
+    /// a window id, as the app list gives it
+    id: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+/// Puts live pictures of windows into the given rectangles of the dock window.
+/// An empty list takes them away.
+#[tauri::command]
+pub fn show_previews(holes: Vec<Hole>) {
+    if !holes.is_empty() && !config::get().previews {
+        return;
+    }
+    // only windows the dock itself lists, whatever the page asks for
+    let known: Vec<String> = watcher::latest().into_iter().flat_map(|app| app.windows).map(|window| window.id).collect();
+    let shots = holes
+        .into_iter()
+        .filter(|hole| known.contains(&hole.id))
+        .filter_map(|hole| {
+            let source = hole.id.parse::<isize>().ok()?;
+            let hole = dock::to_screen(hole.x, hole.y, hole.width, hole.height)?;
+            Some(thumbs::Shot { source, hole })
+        })
+        .collect();
+    thumbs::previews(shots);
+}
+
+/// `[key, x, y, width, height]` for every icon on the dock, in CSS pixels.
+#[tauri::command]
+pub fn set_icon_spots(spots: Vec<(String, f64, f64, f64, f64)>) {
+    let spots = spots
+        .into_iter()
+        .filter_map(|(key, x, y, width, height)| Some((key, dock::to_screen(x, y, width, height)?)))
+        .collect();
+    dock::set_spots(spots);
 }
 
 #[tauri::command]

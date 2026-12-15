@@ -78,6 +78,10 @@ pub struct Settings {
     pub fahrenheit: bool,
     /// Tapping the Windows key opens the launcher instead of Start.
     pub win_key: bool,
+    /// Live window previews when the mouse rests on a dock icon.
+    pub previews: bool,
+    /// Windows fly into their dock icon when minimised.
+    pub minimize_animation: bool,
     /// File name of the picture on the start button, inside the settings folder.
     pub start_image: Option<String>,
     pub pins: Vec<Pin>,
@@ -106,6 +110,8 @@ impl Default for Settings {
             weather_place: None,
             fahrenheit: false,
             win_key: true,
+            previews: true,
+            minimize_animation: false,
             start_image: None,
             pins: Vec::new(),
             seeded: false,

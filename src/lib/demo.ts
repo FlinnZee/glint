@@ -60,6 +60,8 @@ let settings: Settings = {
   weatherPlace: { name: "Lisbon", region: "Portugal", latitude: 38.72, longitude: -9.14 },
   fahrenheit: false,
   winKey: true,
+  previews: true,
+  minimizeAnimation: false,
   startImage: null,
   seeded: true,
   pins: ["files", "browser", "mail", "music"].map((key) => {

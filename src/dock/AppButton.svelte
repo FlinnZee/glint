@@ -1,7 +1,8 @@
 <script lang="ts">
   import AppIcon from "../lib/AppIcon.svelte";
   import { backend } from "../lib/backend";
-  import { centreOf, closeAll, openMenu } from "../lib/state.svelte";
+  import { onMount } from "svelte";
+  import { centreOf, closeAll, dock, holdPreview, leavePreview, openMenu, showPreview } from "../lib/state.svelte";
   import type { DockApp } from "../lib/types";
 
   let { app }: { app: DockApp } = $props();
@@ -27,9 +28,42 @@
   function middle(event: MouseEvent): void {
     if (event.button === 1) open(true);
   }
+
+  let slot: HTMLElement;
+  let resting: ReturnType<typeof setTimeout> | undefined;
+
+  function enter(): void {
+    if (!dock.settings.previews || !running) return;
+    holdPreview();
+    // moving along the dock with a preview already up switches at once
+    resting = setTimeout(() => showPreview(app.key, centreOf(slot)), dock.preview ? 90 : 430);
+  }
+
+  function leave(): void {
+    clearTimeout(resting);
+    leavePreview();
+  }
+
+  onMount(() => {
+    // the window can stop getting the mouse without a leave event arriving first
+    window.addEventListener("dockleave", leave);
+    return () => {
+      clearTimeout(resting);
+      window.removeEventListener("dockleave", leave);
+    };
+  });
 </script>
 
-<div class="slot" data-slot>
+<div
+  class="slot"
+  class:quiet={dock.preview !== null}
+  data-slot
+  data-spot={app.key}
+  bind:this={slot}
+  onpointerenter={enter}
+  onpointerleave={leave}
+  role="presentation"
+>
   <button
     class="app"
     class:running
@@ -136,5 +170,11 @@
   .slot:hover .tip {
     opacity: 1;
     transition-delay: 0.22s;
+  }
+
+  /* the preview already says what this is, and sits where the name would go */
+  .slot.quiet .tip {
+    opacity: 0;
+    transition-delay: 0s;
   }
 </style>

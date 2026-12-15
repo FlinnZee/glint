@@ -25,6 +25,7 @@
   import WeatherWidget from "../widgets/WeatherWidget.svelte";
   import AppButton from "./AppButton.svelte";
   import ClockTile from "./ClockTile.svelte";
+  import PreviewPopup from "./PreviewPopup.svelte";
   import StatusCluster from "./StatusCluster.svelte";
 
   const GAP = 8;
@@ -114,7 +115,7 @@
       dock.tucked = false;
       return;
     }
-    if (hovering || busy) {
+    if (hovering || busy || dock.preview) {
       dock.tucked = false;
       return;
     }
@@ -135,6 +136,7 @@
   class:tucked={dock.tucked}
   style:--dock-height="{height}px"
   style:--margin="{margin}px"
+  style:--headroom="{settings.magnify ? Math.round(settings.iconSize * 0.45) : 0}px"
 >
   {#if dock.panel}
     {#key dock.panel}
@@ -144,6 +146,9 @@
   {/if}
   {#if dock.menu}
     <AppMenu target={dock.menu} />
+  {/if}
+  {#if dock.preview}
+    <PreviewPopup target={dock.preview} />
   {/if}
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->

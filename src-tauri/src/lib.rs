@@ -18,7 +18,7 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use config::{Glass, Settings};
 use shell::sentinel::Signal;
-use shell::{autostart, backdrop, guard, sentinel, taskbar, winkey};
+use shell::{autostart, backdrop, guard, sentinel, taskbar, thumbs, winkey};
 
 pub const GUARD_FLAG: &str = guard::FLAG;
 
@@ -33,6 +33,7 @@ pub fn run_guard(pid: u32) {
 pub fn restore() {
     sentinel::ask_to_quit(Duration::from_secs(5));
     shell::workarea::remove_leftovers();
+    shell::motion::give_back();
     taskbar::repair_leftovers();
 }
 
@@ -62,6 +63,15 @@ fn seed_pins() {
         }
         settings.seeded = true;
     });
+}
+
+fn set_minimise_animation(on: bool) {
+    if on {
+        shell::motion::take_over();
+    } else {
+        shell::motion::give_back();
+        thumbs::forget_places();
+    }
 }
 
 /// With the Windows taskbar still in use, Start keeps its key.
@@ -96,6 +106,12 @@ pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Setting
     }
     system::clipboard::set_enabled(after.uses("clipboard"));
     winkey::set_enabled(takes_windows_key(after));
+    if before.minimize_animation != after.minimize_animation {
+        set_minimise_animation(after.minimize_animation);
+    }
+    if before.previews && !after.previews {
+        thumbs::previews(Vec::new());
+    }
     announce_settings(app, after);
 }
 
@@ -155,6 +171,15 @@ fn on_signal(app: &AppHandle, signal: Signal) {
             apps::watcher::nudge();
         }
         Signal::Foreground => apps::watcher::nudge(),
+        Signal::Minimised(hwnd) => {
+            if !config::get().minimize_animation {
+                return;
+            }
+            let icon = apps::watcher::key_of(hwnd).and_then(|key| dock::spot(&key));
+            if let Some(icon) = icon {
+                thumbs::fly(hwnd, icon);
+            }
+        }
         Signal::Drives => {
             // the volume takes a moment to mount after the device shows up
             let handle = app.clone();
@@ -207,6 +232,8 @@ fn setup(app: &AppHandle) {
         let _ = handle.emit("launcher", ());
     });
     winkey::set_enabled(takes_windows_key(&settings));
+    // also when it is off: an earlier run may have died with the system animation taken
+    set_minimise_animation(settings.minimize_animation);
     let handle = app.clone();
     sentinel::start(move |signal| on_signal(&handle, signal));
 
@@ -265,6 +292,8 @@ pub fn run() {
             ipc::reserve,
             ipc::focus_dock,
             ipc::release_focus,
+            ipc::show_previews,
+            ipc::set_icon_spots,
             ipc::start_image,
             ipc::choose_start_image,
             ipc::clear_start_image,

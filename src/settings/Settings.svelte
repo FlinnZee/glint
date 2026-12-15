@@ -312,6 +312,21 @@
           <Switch on={settings.winKey} label={t("Windows key opens the launcher")} onchange={(winKey) => change({ winKey })} />
         </Row>
 
+        <Row title={t("Window previews")} hint={t("Rest the mouse on a running app to see its windows, live.")}>
+          <Switch on={settings.previews} label={t("Window previews")} onchange={(previews) => change({ previews })} />
+        </Row>
+
+        <Row
+          title={t("Fly into the dock when minimised")}
+          hint={t("Windows shrink into their icon. Windows' own minimise and maximise animation is off while this is on.")}
+        >
+          <Switch
+            on={settings.minimizeAnimation}
+            label={t("Fly into the dock when minimised")}
+            onchange={(minimizeAnimation) => change({ minimizeAnimation })}
+          />
+        </Row>
+
         <Row title="Step aside for fullscreen" hint="Games, videos and presentations get the whole screen.">
           <Switch on={settings.hideOnFullscreen} label="Step aside for fullscreen" onchange={(hideOnFullscreen) => change({ hideOnFullscreen })} />
         </Row>

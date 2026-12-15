@@ -47,6 +47,8 @@ export interface Settings {
   weatherPlace: Place | null;
   fahrenheit: boolean;
   winKey: boolean;
+  previews: boolean;
+  minimizeAnimation: boolean;
   startImage: string | null;
   pins: Pin[];
   seeded: boolean;

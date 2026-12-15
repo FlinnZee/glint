@@ -4,8 +4,10 @@
 pub mod autostart;
 pub mod backdrop;
 pub mod guard;
+pub mod motion;
 pub mod sentinel;
 pub mod taskbar;
+pub mod thumbs;
 pub mod winkey;
 pub mod workarea;
 
@@ -18,6 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{SC_KEYMENU, WM_SYSCOMMAND};
 pub fn release_desktop() {
     workarea::release();
     taskbar::give_back();
+    motion::give_back();
 }
 
 unsafe extern "system" fn drop_key_menu(

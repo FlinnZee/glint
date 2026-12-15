@@ -14,7 +14,7 @@ use windows::Win32::System::Threading::{
     PROCESS_SYNCHRONIZE,
 };
 
-use super::{taskbar, workarea};
+use super::{motion, taskbar, workarea};
 use crate::config;
 
 pub const FLAG: &str = "--guard";
@@ -40,6 +40,7 @@ pub fn run(pid: u32) {
         // if the handle could not be opened the dock is already gone, same cleanup
     }
     workarea::remove_leftovers();
+    motion::give_back();
     if taskbar::repair_leftovers() {
         config::log(&format!("guard: dock {pid} went away without restoring the taskbar, restored it"));
     }

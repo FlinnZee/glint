@@ -21,6 +21,8 @@ const defaults: Settings = {
   weatherPlace: null,
   fahrenheit: false,
   winKey: true,
+  previews: true,
+  minimizeAnimation: false,
   startImage: null,
   pins: [],
   seeded: false,
@@ -53,6 +55,9 @@ export const dock = $state({
   tucked: false,
   /** False where the system cannot blur behind the dock; the glass is drawn solid then. */
   blur: true,
+
+  /** The app whose windows are previewed above its icon. */
+  preview: null as { key: string; x: number } | null,
 
   clips: [] as ClipItem[],
   drives: [] as Drive[],
@@ -112,7 +117,31 @@ export function centreOf(element: Element): number {
   return box.left + box.width / 2;
 }
 
+let previewClose: ReturnType<typeof setTimeout> | undefined;
+
+export function showPreview(key: string, x: number): void {
+  clearTimeout(previewClose);
+  if (dock.panel === null && dock.menu === null) dock.preview = { key, x };
+}
+
+/** The pointer is on the icon or on the preview: stay. */
+export function holdPreview(): void {
+  clearTimeout(previewClose);
+}
+
+/** The pointer left. A short grace period lets it cross from the icon to the preview. */
+export function leavePreview(): void {
+  clearTimeout(previewClose);
+  previewClose = setTimeout(() => (dock.preview = null), 240);
+}
+
+export function hidePreview(): void {
+  clearTimeout(previewClose);
+  dock.preview = null;
+}
+
 export function toggle(panel: PanelName, trigger: Element): void {
+  hidePreview();
   dock.menu = null;
   if (dock.panel === panel) {
     dock.panel = null;
@@ -126,12 +155,14 @@ export function toggle(panel: PanelName, trigger: Element): void {
 }
 
 export function openMenu(menu: MenuTarget): void {
+  hidePreview();
   dock.panel = null;
   dock.menu = menu;
   void backend.focusDock();
 }
 
 export function closeAll(): void {
+  hidePreview();
   dock.panel = null;
   dock.menu = null;
 }
