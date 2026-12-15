@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262932"/>
+      <stop offset="1" stop-color="#0c0d11"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#ffc24d"/>
+    </linearGradient>
+    <linearGradient id="shelf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#plate)"/>
+  <rect x="67" y="67" width="890" height="890" rx="205" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="6"/>
+
+  <rect x="204" y="652" width="616" height="148" rx="74" fill="url(#shelf)" stroke="#ffffff" stroke-opacity="0.30" stroke-width="6"/>
+  <circle cx="344" cy="726" r="32" fill="#ffffff" fill-opacity="0.62"/>
+  <circle cx="456" cy="726" r="32" fill="#ffffff" fill-opacity="0.62"/>
+  <circle cx="568" cy="726" r="32" fill="#ffffff" fill-opacity="0.62"/>
+  <circle cx="680" cy="726" r="32" fill="#ffc24d"/>
+
+  <path fill="url(#spark)" d="M512 176c14 128 46 160 174 174-128 14-160 46-174 174-14-128-46-160-174-174 128-14 160-46 174-174z"/>
+  <path fill="#fff3d0" d="M716 204c6 50 18 62 68 68-50 6-62 18-68 68-6-50-18-62-68-68 50-6 62-18 68-68z"/>
+</svg>
