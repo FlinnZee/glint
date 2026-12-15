@@ -1,5 +1,6 @@
 <script lang="ts">
   import { backend } from "../lib/backend";
+  import { t } from "../lib/i18n";
   import Icon from "../lib/Icon.svelte";
   import { change, closeAll, dock } from "../lib/state.svelte";
   import type { MenuTarget } from "../lib/types";
@@ -87,6 +88,22 @@
     <button class="item danger" onclick={() => run(() => backend.quit())}>
       <Icon name="power" size={15} />
       <span>Restore taskbar and quit</span>
+    </button>
+  {:else if target.kind === "start"}
+    <button class="item" onclick={() => run(() => backend.chooseStartImage())}>
+      <Icon name="image" size={15} />
+      <span>{t("Choose a picture…")}</span>
+    </button>
+    {#if dock.settings.startImage}
+      <button class="item" onclick={() => run(() => backend.clearStartImage())}>
+        <Icon name="grid" size={15} />
+        <span>{t("Back to the default")}</span>
+      </button>
+    {/if}
+    <hr />
+    <button class="item" onclick={() => run(() => backend.openSettings())}>
+      <Icon name="sliders" size={15} />
+      <span>{t("Settings")}</span>
     </button>
   {/if}
 </Panel>

@@ -78,6 +78,8 @@ pub struct Settings {
     pub fahrenheit: bool,
     /// Tapping the Windows key opens the launcher instead of Start.
     pub win_key: bool,
+    /// File name of the picture on the start button, inside the settings folder.
+    pub start_image: Option<String>,
     pub pins: Vec<Pin>,
     /// False until the first start has imported the taskbar pins.
     pub seeded: bool,
@@ -104,6 +106,7 @@ impl Default for Settings {
             weather_place: None,
             fahrenheit: false,
             win_key: true,
+            start_image: None,
             pins: Vec::new(),
             seeded: false,
         }
@@ -125,6 +128,9 @@ impl Settings {
         for list in [&mut self.pill_widgets, &mut self.bar_widgets] {
             let mut seen = std::collections::HashSet::new();
             list.retain(|id| WIDGETS.contains(&id.as_str()) && seen.insert(id.clone()));
+        }
+        if self.start_image.as_deref().is_some_and(|name| !crate::startbutton::is_ours(name)) {
+            self.start_image = None;
         }
         if let Some(place) = &self.weather_place {
             let sane = place.latitude.abs() <= 90.0 && place.longitude.abs() <= 180.0 && !place.name.trim().is_empty();

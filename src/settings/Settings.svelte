@@ -89,6 +89,17 @@
     return () => clearTimeout(timer);
   });
 
+  let pictureRefused = $state(false);
+
+  async function choosePicture(): Promise<void> {
+    pictureRefused = false;
+    try {
+      await backend.chooseStartImage();
+    } catch {
+      pictureRefused = true;
+    }
+  }
+
   function pickPlace(place: Place | null): void {
     placeQuery = "";
     places = [];
@@ -146,6 +157,20 @@
             value={settings.iconSize}
             oninput={(event) => change({ iconSize: Number(event.currentTarget.value) })}
           />
+        </Row>
+
+        <Row
+          title={t("Start button")}
+          hint={pictureRefused
+            ? t("That file is not a picture, or it is larger than 4 MB.")
+            : t("Any picture, animated GIFs included. Right-clicking the button does the same.")}
+        >
+          <div class="segments">
+            <button onclick={choosePicture}><Icon name="image" size={18} /> {t("Choose a picture…")}</button>
+            {#if settings.startImage}
+              <button onclick={() => backend.clearStartImage()}>{t("Default")}</button>
+            {/if}
+          </div>
         </Row>
 
         <Row title="Magnify on hover" hint="Icons swell under the cursor.">

@@ -60,6 +60,7 @@ let settings: Settings = {
   weatherPlace: { name: "Lisbon", region: "Portugal", latitude: 38.72, longitude: -9.14 },
   fahrenheit: false,
   winKey: true,
+  startImage: null,
   seeded: true,
   pins: ["files", "browser", "mail", "music"].map((key) => {
     const app = installed.find((a) => a.key === key)!;
@@ -255,6 +256,16 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
     case "open_settings":
       window.open("?view=settings", "_blank");
       break;
+    case "start_image":
+      return answer(settings.startImage ? cover : null);
+    case "choose_start_image":
+      settings = { ...settings, startImage: "start-button-1.png" };
+      emit("settings", settings);
+      return answer(settings);
+    case "clear_start_image":
+      settings = { ...settings, startImage: null };
+      emit("settings", settings);
+      return answer(settings);
     case "clipboard_items":
       return answer(clips);
     case "clipboard_remove":

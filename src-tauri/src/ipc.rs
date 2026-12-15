@@ -9,6 +9,7 @@ use crate::apps::{self, catalog, icons, screentime, watcher, windows, DockApp};
 use crate::config::{self, Pin, Settings};
 use crate::shell::{backdrop, sentinel, workarea};
 use crate::system::{self, audio, brightness, clipboard, drives, media, network, power, Pulse};
+use crate::startbutton;
 use crate::util::{on_shell_thread, post_to_shell_thread};
 use crate::dock;
 
@@ -216,6 +217,29 @@ pub fn media_cover() -> Option<String> {
 #[tauri::command]
 pub fn power_action(action: String) -> Result<(), String> {
     power::run(&action)
+}
+
+#[tauri::command]
+pub async fn start_image() -> Option<String> {
+    tauri::async_runtime::spawn_blocking(startbutton::picture).await.ok().flatten()
+}
+
+/// Opens the file picker. The settings come back unchanged if nothing was picked.
+#[tauri::command]
+pub async fn choose_start_image(app: AppHandle) -> Result<Settings, String> {
+    let picked = tauri::async_runtime::spawn_blocking(startbutton::choose).await.map_err(|err| err.to_string())??;
+    let Some(name) = picked else { return Ok(config::get()) };
+    let after = config::update(|settings| settings.start_image = Some(name));
+    crate::announce_settings(&app, &after);
+    Ok(after)
+}
+
+#[tauri::command]
+pub fn clear_start_image(app: AppHandle) -> Settings {
+    let after = config::update(|settings| settings.start_image = None);
+    startbutton::forget();
+    crate::announce_settings(&app, &after);
+    after
 }
 
 #[tauri::command]

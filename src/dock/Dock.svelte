@@ -6,7 +6,7 @@
   import { growth, magnify } from "../lib/magnify";
   import { openRequestedPanel } from "../lib/preview";
   import { watchShape } from "../lib/shape";
-  import { closeAll, dismiss, dock, openMenu, shownWidgets, toggle } from "../lib/state.svelte";
+  import { centreOf, closeAll, dismiss, dock, openMenu, shownWidgets, toggle } from "../lib/state.svelte";
   import type { PanelName, WidgetId } from "../lib/types";
   import AppMenu from "../panels/AppMenu.svelte";
   import CalendarPanel from "../panels/CalendarPanel.svelte";
@@ -70,6 +70,16 @@
 
   let hovering = $state(false);
   let startButton: HTMLButtonElement;
+  let startArt = $state<string | null>(null);
+
+  // the file name changes whenever the picture does
+  $effect(() => {
+    if (!settings.startImage) {
+      startArt = null;
+      return;
+    }
+    void backend.startImage().then((picture) => (startArt = picture));
+  });
 
   onMount(() => {
     watchShape();
@@ -150,8 +160,13 @@
         class:open={dock.panel === "launcher"}
         aria-label={t("Apps")}
         onclick={(event) => toggle("launcher", event.currentTarget)}
+        oncontextmenu={(event) => openMenu({ kind: "start", x: centreOf(event.currentTarget) })}
       >
-        <Icon name="grid" size={22} />
+        {#if startArt}
+          <img class="art" src={startArt} alt="" draggable="false" />
+        {:else}
+          <Icon name="grid" size={22} />
+        {/if}
       </button>
 
       <span class="rule"></span>
@@ -274,6 +289,19 @@
 
   .start:hover {
     background: var(--tile-hover);
+  }
+
+  /* a picture fills the button and takes its shape */
+  .start:has(.art) {
+    overflow: hidden;
+    border-color: transparent;
+    background: none;
+  }
+
+  .art {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .start:active {

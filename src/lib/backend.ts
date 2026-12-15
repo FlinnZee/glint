@@ -25,6 +25,9 @@ export const backend = {
   reserve: (height: number) => call<void>("reserve", { height }),
   focusDock: () => call<void>("focus_dock"),
   releaseFocus: () => call<void>("release_focus"),
+  startImage: () => call<string | null>("start_image"),
+  chooseStartImage: () => call<Settings>("choose_start_image"),
+  clearStartImage: () => call<Settings>("clear_start_image"),
 
   apps: () => call<DockApp[]>("apps"),
   icon: (source: string) => call<string | null>("icon", { source }),

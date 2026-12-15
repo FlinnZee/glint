@@ -47,6 +47,7 @@ export interface Settings {
   weatherPlace: Place | null;
   fahrenheit: boolean;
   winKey: boolean;
+  startImage: string | null;
   pins: Pin[];
   seeded: boolean;
 }
@@ -136,4 +137,7 @@ export interface ScreenTime {
 
 export type PanelName = "launcher" | "control" | "calendar" | "weather" | "clipboard" | "drives" | "screentime";
 
-export type MenuTarget = { kind: "app"; key: string; x: number } | { kind: "dock"; x: number };
+export type MenuTarget =
+  | { kind: "app"; key: string; x: number }
+  | { kind: "dock"; x: number }
+  | { kind: "start"; x: number };

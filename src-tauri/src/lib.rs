@@ -3,6 +3,7 @@ mod config;
 mod dock;
 mod ipc;
 mod shell;
+mod startbutton;
 mod system;
 mod util;
 
@@ -264,6 +265,9 @@ pub fn run() {
             ipc::reserve,
             ipc::focus_dock,
             ipc::release_focus,
+            ipc::start_image,
+            ipc::choose_start_image,
+            ipc::clear_start_image,
             ipc::apps,
             ipc::pulse,
             ipc::icon,

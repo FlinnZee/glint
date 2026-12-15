@@ -21,6 +21,7 @@ const defaults: Settings = {
   weatherPlace: null,
   fahrenheit: false,
   winKey: true,
+  startImage: null,
   pins: [],
   seeded: false,
 };
