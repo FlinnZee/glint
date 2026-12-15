@@ -16,12 +16,11 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
-use windows::Win32::Foundation::{HWND, POINT, RECT};
+use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, SetForegroundWindow, SetWindowLongPtrW, ShowWindow,
-    GWL_EXSTYLE,
-    SW_HIDE, SW_SHOWNOACTIVATE, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, SetForegroundWindow, SetLayeredWindowAttributes,
+    SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, LWA_ALPHA, SW_HIDE, SW_SHOWNOACTIVATE, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 
 use crate::shell::backdrop::{self, Pane};
@@ -218,6 +217,12 @@ pub fn prepare(app: &AppHandle) {
     // the work area changes, which it does the moment the dock reserves its own strip.
     // Layered is what makes WS_EX_TRANSPARENT mean "clicks go to the window below".
     edit_ex_style(hwnd, WS_EX_TOOLWINDOW.0 | WS_EX_LAYERED.0, WS_EX_APPWINDOW.0);
+    // A layered window that is never given attributes keeps the hit area it had when
+    // the style was set, however much it grows later. This one is born 1200 wide, so
+    // on a wider screen everything to the right of that took no clicks at all.
+    unsafe {
+        let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+    }
     pass_through(hwnd, true);
     crate::shell::ignore_menu_key(hwnd);
 
