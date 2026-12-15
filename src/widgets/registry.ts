@@ -18,6 +18,7 @@ export const widgets: WidgetInfo[] = [
   { id: "clipboard", name: "Clipboard", hint: "The last things you copied. Kept in memory only.", icon: "clipboard" },
   { id: "drives", name: "USB drives", hint: "Shows up when a drive is plugged in, with safe removal.", icon: "usb" },
   { id: "screentime", name: "Screen time", hint: "How long each app was in front today.", icon: "hourglass" },
+  { id: "tray", name: "Background apps", hint: "The icons programs keep in the corner of the taskbar.", icon: "up" },
   { id: "status", name: "Control center", hint: "Network, sound and battery.", icon: "sliders" },
   { id: "clock", name: "Clock", hint: "Time, date and the calendar.", icon: "clock" },
 ];

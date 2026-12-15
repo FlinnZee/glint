@@ -9,7 +9,7 @@ use crate::apps::{self, catalog, icons, screentime, watcher, windows, DockApp};
 use crate::config::{self, Pin, Settings};
 use crate::shell::{backdrop, sentinel, workarea};
 use crate::system::{self, audio, brightness, clipboard, drives, media, network, power, Pulse};
-use crate::shell::thumbs;
+use crate::shell::{thumbs, tray};
 use crate::startbutton;
 use crate::util::{on_shell_thread, post_to_shell_thread};
 use crate::dock;
@@ -259,6 +259,28 @@ pub fn set_icon_spots(spots: Vec<(String, f64, f64, f64, f64)>) {
         .filter_map(|(key, x, y, width, height)| Some((key, dock::to_screen(x, y, width, height)?)))
         .collect();
     dock::set_spots(spots);
+}
+
+#[derive(Serialize)]
+pub struct Tray {
+    /// False while the Windows taskbar is in charge of its own icons.
+    active: bool,
+    icons: Vec<tray::Shown>,
+}
+
+#[tauri::command]
+pub fn tray_icons() -> Tray {
+    Tray { active: tray::active(), icons: tray::list() }
+}
+
+#[tauri::command]
+pub fn tray_press(id: u32, button: String) {
+    let press = match button.as_str() {
+        "right" => tray::Press::Right,
+        "double" => tray::Press::Double,
+        _ => tray::Press::Left,
+    };
+    tray::press(id, press);
 }
 
 #[tauri::command]

@@ -8,6 +8,7 @@ pub mod motion;
 pub mod sentinel;
 pub mod taskbar;
 pub mod thumbs;
+pub mod tray;
 pub mod winkey;
 pub mod workarea;
 
@@ -18,6 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{SC_KEYMENU, WM_SYSCOMMAND};
 /// Puts the desktop back the way Windows had it. Safe to call from anywhere, any number
 /// of times: quit, the tray menu, the panic hook, session end, the hotkey.
 pub fn release_desktop() {
+    tray::set_enabled(false);
     workarea::release();
     taskbar::give_back();
     motion::give_back();

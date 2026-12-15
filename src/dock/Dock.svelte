@@ -13,11 +13,13 @@
   import ClipboardPanel from "../panels/ClipboardPanel.svelte";
   import ControlCenter from "../panels/ControlCenter.svelte";
   import DrivesPanel from "../panels/DrivesPanel.svelte";
+  import TrayPanel from "../panels/TrayPanel.svelte";
   import Launcher from "../panels/Launcher.svelte";
   import ScreenTimePanel from "../panels/ScreenTimePanel.svelte";
   import WeatherPanel from "../panels/WeatherPanel.svelte";
   import ClipboardWidget from "../widgets/ClipboardWidget.svelte";
   import DrivesWidget from "../widgets/DrivesWidget.svelte";
+  import TrayWidget from "../widgets/TrayWidget.svelte";
   import MediaWidget from "../widgets/MediaWidget.svelte";
   import ScreenTimeWidget from "../widgets/ScreenTimeWidget.svelte";
   import SearchWidget from "../widgets/SearchWidget.svelte";
@@ -37,6 +39,7 @@
     weather: WeatherWidget,
     clipboard: ClipboardWidget,
     drives: DrivesWidget,
+    tray: TrayWidget,
     screentime: ScreenTimeWidget,
     status: StatusCluster,
     clock: ClockTile,
@@ -49,6 +52,7 @@
     weather: WeatherPanel,
     clipboard: ClipboardPanel,
     drives: DrivesPanel,
+    tray: TrayPanel,
     screentime: ScreenTimePanel,
   };
 

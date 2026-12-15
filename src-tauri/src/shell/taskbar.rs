@@ -16,10 +16,11 @@ use windows::Win32::UI::Shell::{
     SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_ALWAYSONTOP, ABS_AUTOHIDE, APPBARDATA,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowExW, FindWindowW, GetSystemMetrics, GetWindowRect, IsWindowVisible, ShowWindow,
+    FindWindowExW, GetSystemMetrics, GetWindowRect, GetWindowTextW, IsWindowVisible, ShowWindow,
     SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_SHOWNA,
 };
 
+use super::tray;
 use crate::config;
 
 #[derive(Serialize, Deserialize)]
@@ -47,14 +48,32 @@ fn forget() {
     let _ = fs::remove_file(config::file("taskbar.json"));
 }
 
+/// Explorer's main taskbar. Glint may own a window of the same class in front of it
+/// (see `tray`), in this process or in the one a guard is watching, so the first hit is
+/// not always the right one.
+pub fn main_bar() -> Option<HWND> {
+    let mut after: Option<HWND> = None;
+    for _ in 0..8 {
+        let bar = unsafe { FindWindowExW(None, after, w!("Shell_TrayWnd"), None) }.ok()?;
+        if bar.is_invalid() {
+            return None;
+        }
+        let mut title = [0u16; 64];
+        let length = unsafe { GetWindowTextW(bar, &mut title) }.max(0) as usize;
+        if String::from_utf16_lossy(&title[..length]) != tray::TITLE {
+            return Some(bar);
+        }
+        after = Some(bar);
+    }
+    None
+}
+
 /// The main taskbar, then one per extra monitor.
 fn bars() -> Vec<HWND> {
     let mut found = Vec::new();
     unsafe {
-        if let Ok(main) = FindWindowW(w!("Shell_TrayWnd"), None) {
-            if !main.is_invalid() {
-                found.push(main);
-            }
+        if let Some(main) = main_bar() {
+            found.push(main);
         }
         let mut after: Option<HWND> = None;
         // a monitor count nobody has, just so a misbehaving shell cannot spin us forever

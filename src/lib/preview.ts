@@ -22,6 +22,7 @@ const triggers: Record<string, string> = {
   clipboard: "Clipboard",
   drives: "USB drives",
   screentime: "Screen time",
+  tray: "Background apps",
 };
 
 export function markPreview(): void {

@@ -47,8 +47,8 @@ pub struct Place {
 }
 
 /// Everything that can sit on the dock next to the apps.
-pub const WIDGETS: [&str; 9] =
-    ["search", "media", "stats", "weather", "clipboard", "drives", "screentime", "status", "clock"];
+pub const WIDGETS: [&str; 10] =
+    ["search", "media", "stats", "weather", "clipboard", "drives", "screentime", "tray", "status", "clock"];
 
 fn names(list: &[&str]) -> Vec<String> {
     list.iter().map(|id| id.to_string()).collect()
@@ -105,8 +105,8 @@ impl Default for Settings {
             clock_24h: true,
             show_seconds: false,
             autostart: false,
-            pill_widgets: names(&["media", "status", "clock"]),
-            bar_widgets: names(&["search", "media", "stats", "status", "clock"]),
+            pill_widgets: names(&["media", "tray", "status", "clock"]),
+            bar_widgets: names(&["search", "media", "stats", "tray", "status", "clock"]),
             weather_place: None,
             fahrenheit: false,
             win_key: true,

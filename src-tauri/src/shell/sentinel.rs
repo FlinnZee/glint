@@ -6,13 +6,14 @@
 //! time a click reaches the dock, the dock is the foreground window and the app the
 //! user was actually in is no longer discoverable.
 
-use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicIsize, AtomicU32, AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
@@ -62,6 +63,14 @@ static HANDLER: OnceLock<Handler> = OnceLock::new();
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 static LAST_FOREIGN: AtomicIsize = AtomicIsize::new(0);
+/// Until when a "taskbar created" broadcast is our own doing, in system uptime.
+static OWN_CALL: AtomicU64 = AtomicU64::new(0);
+
+/// The tray relay is about to send the broadcast Explorer sends after a restart. The
+/// next one to arrive is that one and no reason to rebuild anything.
+pub fn expect_own_call() {
+    OWN_CALL.store(unsafe { GetTickCount64() } + 3000, Ordering::SeqCst);
+}
 
 fn tell(signal: Signal) {
     if let Some(handler) = HANDLER.get() {
@@ -200,6 +209,9 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, message: u32, wparam: WPARAM, lpa
             LRESULT(0)
         }
         other if other != 0 && other == TASKBAR_CREATED.load(Ordering::SeqCst) => {
+            if OWN_CALL.swap(0, Ordering::SeqCst) > GetTickCount64() {
+                return LRESULT(0);
+            }
             taskbar::shell_restarted();
             workarea::shell_restarted();
             workarea::sync(hwnd);

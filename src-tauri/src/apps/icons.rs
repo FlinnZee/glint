@@ -4,7 +4,7 @@
 //! a Store app in the Apps folder. One code path for all of them. The bitmap comes back
 //! as premultiplied BGRA and is turned into a plain PNG for the web view.
 //!
-//! Shell thread only.
+//! `data_url` is for the shell thread only. `from_handle` is plain GDI and runs anywhere.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -12,11 +12,12 @@ use std::sync::Mutex;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::{
-    DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
-    BI_RGB, DIB_RGB_COLORS, HBITMAP,
+    CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush, GetDC, GetDIBits, GetObjectW,
+    ReleaseDC, SelectObject, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP,
 };
 use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_ICONONLY};
+use windows::Win32::UI::WindowsAndMessaging::{DrawIconEx, GetIconInfo, DI_NORMAL, HICON, ICONINFO};
 
 use crate::util::{png_data_url, wide};
 
@@ -167,6 +168,80 @@ fn draw(source: &str, size: i32) -> Option<String> {
     strip_frame(&mut image);
     let image = trim(image);
     png_data_url(image.width as u32, image.height as u32, &image.pixels)
+}
+
+/// Paints an icon that exists only as a handle, such as one in the notification area.
+///
+/// Icons come with an alpha channel, with a mask, or with both, and GDI is vague about
+/// which. Drawing the icon once on black and once on white settles it without asking:
+/// where the two results agree the pixel is solid, where they differ by the full range
+/// it is clear, and everything in between is the alpha.
+pub fn from_handle(icon: isize) -> Option<String> {
+    let icon = HICON(icon as *mut core::ffi::c_void);
+    unsafe {
+        let mut parts = ICONINFO::default();
+        GetIconInfo(icon, &mut parts).ok()?;
+        let mut shape = BITMAP::default();
+        let asked = std::mem::size_of::<BITMAP>() as i32;
+        let measured = if parts.hbmColor.is_invalid() { parts.hbmMask } else { parts.hbmColor };
+        let got = GetObjectW(measured.into(), asked, Some(&mut shape as *mut BITMAP as *mut core::ffi::c_void));
+        // a mask-only icon stacks its two halves in one bitmap
+        let height = if parts.hbmColor.is_invalid() { shape.bmHeight / 2 } else { shape.bmHeight };
+        let _ = DeleteObject(parts.hbmColor.into());
+        let _ = DeleteObject(parts.hbmMask.into());
+        if got == 0 {
+            return None;
+        }
+        let side = shape.bmWidth.max(height).clamp(16, 64);
+
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: side,
+                biHeight: -side,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+        let canvas = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0).ok()?;
+        let dc = CreateCompatibleDC(None);
+        let before = SelectObject(dc, canvas.into());
+        let length = (side * side * 4) as usize;
+        let surface = std::slice::from_raw_parts_mut(bits as *mut u8, length);
+
+        let mut on = |shade: u8| {
+            surface.fill(shade);
+            let drawn = DrawIconEx(dc, 0, 0, icon, side, side, 0, None, DI_NORMAL).is_ok();
+            let _ = GdiFlush();
+            drawn.then(|| surface.to_vec())
+        };
+        let dark = on(0);
+        let light = on(255);
+        SelectObject(dc, before);
+        let _ = DeleteDC(dc);
+        let _ = DeleteObject(canvas.into());
+
+        let (dark, light) = (dark?, light?);
+        let mut pixels = vec![0u8; length];
+        for ((out, dark), light) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(dark.as_chunks::<4>().0).zip(light.as_chunks::<4>().0) {
+            // the channel that moved the least tells how much of the pixel is covered
+            let gap = (0..3).map(|c| light[c].saturating_sub(dark[c])).max().unwrap_or(0) as u32;
+            let alpha = 255 - gap;
+            if alpha == 0 {
+                continue;
+            }
+            // on black the colour is already multiplied by its alpha; undo that
+            for c in 0..3 {
+                out[2 - c] = ((dark[c] as u32 * 255 + alpha / 2) / alpha).min(255) as u8;
+            }
+            out[3] = alpha as u8;
+        }
+        png_data_url(side as u32, side as u32, &pixels)
+    }
 }
 
 /// A data URL for the icon of `source`, or `None` when the shell has nothing for it.

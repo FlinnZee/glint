@@ -18,6 +18,7 @@ export type WidgetId =
   | "clipboard"
   | "drives"
   | "screentime"
+  | "tray"
   | "status"
   | "clock";
 
@@ -137,7 +138,27 @@ export interface ScreenTime {
   week: { date: string; seconds: number }[];
 }
 
-export type PanelName = "launcher" | "control" | "calendar" | "weather" | "clipboard" | "drives" | "screentime";
+export type PanelName =
+  | "launcher"
+  | "control"
+  | "calendar"
+  | "weather"
+  | "clipboard"
+  | "drives"
+  | "screentime"
+  | "tray";
+
+export interface TrayIcon {
+  id: number;
+  tip: string;
+  icon: string | null;
+}
+
+export interface Tray {
+  /** False while the Windows taskbar shows these itself. */
+  active: boolean;
+  icons: TrayIcon[];
+}
 
 export type MenuTarget =
   | { kind: "app"; key: string; x: number }

@@ -55,8 +55,8 @@ let settings: Settings = {
   clock24h: true,
   showSeconds: false,
   autostart: false,
-  pillWidgets: ["media", "status", "clock"],
-  barWidgets: ["search", "media", "stats", "status", "clock"],
+  pillWidgets: ["media", "tray", "status", "clock"],
+  barWidgets: ["search", "media", "stats", "tray", "status", "clock"],
   weatherPlace: { name: "Lisbon", region: "Portugal", latitude: 38.72, longitude: -9.14 },
   fahrenheit: false,
   winKey: true,
@@ -124,6 +124,23 @@ let clips: ClipItem[] = [
     height: 0,
   },
   { id: 1, kind: "text", text: "npm run dev", length: 11, thumb: null, width: 0, height: 0 },
+];
+
+// a coloured disc with a letter, standing in for a program's own icon
+function badge(colour: string, letter: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${colour}"/>` +
+    `<text x="16" y="21.5" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#fff">${letter}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+const trayIcons = [
+  { id: 1, tip: "Cloud sync\nUp to date", icon: badge("#3b82f6", "C") },
+  { id: 2, tip: "Messenger", icon: badge("#8b5cf6", "M") },
+  { id: 3, tip: "Password manager", icon: badge("#10b981", "P") },
+  { id: 4, tip: "Game launcher", icon: badge("#334155", "G") },
+  { id: 5, tip: "Screen recorder", icon: badge("#ef4444", "R") },
+  { id: 6, tip: "Glint", icon: badge("#f59e0b", "G") },
 ];
 
 let drives: Drive[] = [{ letter: "E", label: "Photos", total: 62_000_000_000, free: 21_400_000_000 }];
@@ -276,6 +293,8 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
     case "clipboard_clear":
       clips = [];
       break;
+    case "tray_icons":
+      return answer({ active: true, icons: trayIcons });
     case "drives":
       return answer(drives);
     case "eject_drive":

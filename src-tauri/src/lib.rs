@@ -18,7 +18,7 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use config::{Glass, Settings};
 use shell::sentinel::Signal;
-use shell::{autostart, backdrop, guard, sentinel, taskbar, thumbs, winkey};
+use shell::{autostart, backdrop, guard, sentinel, taskbar, thumbs, tray, winkey};
 
 pub const GUARD_FLAG: &str = guard::FLAG;
 
@@ -74,6 +74,11 @@ fn set_minimise_animation(on: bool) {
     }
 }
 
+/// The Windows taskbar shows its own icons for as long as it is there.
+fn relays_tray(settings: &Settings) -> bool {
+    settings.uses("tray") && settings.replace_taskbar
+}
+
 /// With the Windows taskbar still in use, Start keeps its key.
 fn takes_windows_key(settings: &Settings) -> bool {
     settings.win_key && settings.replace_taskbar
@@ -106,6 +111,7 @@ pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Setting
     }
     system::clipboard::set_enabled(after.uses("clipboard"));
     winkey::set_enabled(takes_windows_key(after));
+    tray::set_enabled(relays_tray(after));
     if before.minimize_animation != after.minimize_animation {
         set_minimise_animation(after.minimize_animation);
     }
@@ -232,6 +238,7 @@ fn setup(app: &AppHandle) {
         let _ = handle.emit("launcher", ());
     });
     winkey::set_enabled(takes_windows_key(&settings));
+    tray::set_enabled(relays_tray(&settings));
     // also when it is off: an earlier run may have died with the system animation taken
     set_minimise_animation(settings.minimize_animation);
     let handle = app.clone();
@@ -292,6 +299,8 @@ pub fn run() {
             ipc::reserve,
             ipc::focus_dock,
             ipc::release_focus,
+            ipc::tray_icons,
+            ipc::tray_press,
             ipc::show_previews,
             ipc::set_icon_spots,
             ipc::start_image,
