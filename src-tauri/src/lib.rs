@@ -1,0 +1,262 @@
+mod apps;
+mod config;
+mod dock;
+mod ipc;
+mod shell;
+mod system;
+mod util;
+
+use std::time::Duration;
+
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use windows::core::w;
+use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+use windows::Win32::System::Threading::CreateMutexW;
+
+use config::{Glass, Settings};
+use shell::sentinel::Signal;
+use shell::{autostart, backdrop, guard, sentinel, taskbar};
+
+pub const GUARD_FLAG: &str = guard::FLAG;
+
+pub const RESTORE_FLAG: &str = "--restore";
+
+pub fn run_guard(pid: u32) {
+    guard::run(pid);
+}
+
+/// Stops a running dock the polite way and makes sure the desktop is back to normal.
+/// Installers end processes outright, which would skip all of that.
+pub fn restore() {
+    sentinel::ask_to_quit(Duration::from_secs(5));
+    shell::workarea::remove_leftovers();
+    taskbar::repair_leftovers();
+}
+
+/// Two docks fighting over one taskbar is not a state worth supporting.
+fn already_running() -> bool {
+    unsafe {
+        match CreateMutexW(None, true, w!("Local\\GlintDock")) {
+            // the handle is leaked on purpose, it has to live as long as the process
+            Ok(_) => GetLastError() == ERROR_ALREADY_EXISTS,
+            Err(_) => false,
+        }
+    }
+}
+
+fn seed_pins() {
+    if config::get().seeded {
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    util::post_to_shell_thread(move || {
+        let _ = tx.send(apps::catalog::taskbar_pins());
+    });
+    let pins = rx.recv_timeout(Duration::from_secs(5)).unwrap_or_default();
+    config::update(|settings| {
+        if settings.pins.is_empty() {
+            settings.pins = pins;
+        }
+        settings.seeded = true;
+    });
+}
+
+pub(crate) fn announce_settings(app: &AppHandle, settings: &Settings) {
+    let _ = app.emit("settings", settings);
+}
+
+/// Carries out whatever a settings change implies outside the front end.
+pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Settings) {
+    if before.replace_taskbar != after.replace_taskbar {
+        if after.replace_taskbar {
+            taskbar::take_over();
+        } else {
+            taskbar::give_back();
+        }
+        // the dock sits on the screen edge or on top of the taskbar, depending
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || dock::place(&handle));
+    }
+    if before.autostart != after.autostart {
+        autostart::set(after.autostart);
+    }
+    if before.glass != after.glass || before.tint != after.tint {
+        backdrop::set_look(after.glass == Glass::Blur, after.tint);
+    }
+    if before.pins != after.pins || before.hide_on_fullscreen != after.hide_on_fullscreen {
+        apps::watcher::nudge();
+    }
+    announce_settings(app, after);
+}
+
+pub(crate) fn open_settings(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("settings") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    // Building a window from the main thread while it is busy handling a command or a
+    // menu click deadlocks on Windows, so do it from a thread of its own.
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let built = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("index.html?view=settings".into()))
+            .title("Glint settings")
+            .inner_size(860.0, 620.0)
+            .min_inner_size(720.0, 520.0)
+            .decorations(false)
+            .center()
+            .build();
+        if let Err(err) = built {
+            config::log(&format!("settings window: {err}"));
+        }
+    });
+}
+
+pub(crate) fn quit(app: &AppHandle) {
+    taskbar::leaving();
+    shell::release_desktop();
+    app.exit(0);
+}
+
+fn on_signal(app: &AppHandle, signal: Signal) {
+    match signal {
+        Signal::Restore => {
+            config::log("restore requested, quitting");
+            quit(app);
+        }
+        Signal::SessionEnding => {
+            taskbar::leaving();
+            shell::release_desktop();
+        }
+        Signal::ShellRestarted | Signal::ScreenChanged => {
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || dock::place(&handle));
+            let _ = app.emit("screen", ());
+            apps::watcher::nudge();
+        }
+        Signal::Foreground => apps::watcher::nudge(),
+    }
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Restore taskbar and quit", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&settings, &PredefinedMenuItem::separator(app)?, &quit_item])?;
+
+    let mut tray = TrayIconBuilder::with_id("glint")
+        .tooltip("Glint")
+        .menu(&menu)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "settings" => open_settings(app),
+            "quit" => quit(app),
+            _ => {}
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+fn setup(app: &AppHandle) {
+    let settings = config::get();
+
+    if let Err(err) = build_tray(app) {
+        config::log(&format!("tray icon: {err}"));
+    }
+
+    dock::prepare(app);
+    backdrop::set_look(settings.glass == Glass::Blur, settings.tint);
+
+    guard::spawn();
+    let handle = app.clone();
+    sentinel::start(move |signal| on_signal(&handle, signal));
+
+    if settings.replace_taskbar {
+        taskbar::take_over();
+    }
+    dock::place(app);
+    dock::watch_pointer(app.clone());
+
+    apps::watcher::start(app.clone());
+    system::start(app.clone());
+
+    // the first scan of installed apps takes a moment, get it out of the way early so
+    // running Store apps have names and the launcher opens instantly
+    util::post_to_shell_thread(|| {
+        apps::catalog::installed(true);
+        apps::watcher::nudge();
+    });
+}
+
+pub fn run() {
+    if already_running() {
+        return;
+    }
+
+    // An earlier run that was killed, or a power cut: finish its cleanup before
+    // touching anything.
+    shell::workarea::remove_leftovers();
+    if taskbar::repair_leftovers() {
+        config::log("previous run left the taskbar hidden, repaired");
+    }
+
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        config::log(&format!("panic: {info}"));
+        if std::thread::current().name() == Some("main") {
+            shell::release_desktop();
+        }
+        default_hook(info);
+    }));
+
+    seed_pins();
+
+    let app = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            ipc::about,
+            ipc::settings,
+            ipc::update_settings,
+            ipc::set_shape,
+            ipc::dock_ready,
+            ipc::reserve,
+            ipc::focus_dock,
+            ipc::apps,
+            ipc::pulse,
+            ipc::icon,
+            ipc::installed_apps,
+            ipc::launch,
+            ipc::app_clicked,
+            ipc::window_action,
+            ipc::pin,
+            ipc::unpin,
+            ipc::move_pin,
+            ipc::set_volume,
+            ipc::set_muted,
+            ipc::set_brightness,
+            ipc::set_bluetooth,
+            ipc::media_control,
+            ipc::media_cover,
+            ipc::power_action,
+            ipc::open_page,
+            ipc::open_settings,
+            ipc::close_settings,
+            ipc::quit,
+        ])
+        .setup(|app| {
+            setup(app.handle());
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("could not start Glint");
+
+    app.run(|_app, event| {
+        if let RunEvent::Exit = event {
+            taskbar::leaving();
+            shell::release_desktop();
+        }
+    });
+}

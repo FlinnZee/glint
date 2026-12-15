@@ -1,0 +1,256 @@
+//! The commands the front end can call. Kept thin: each one hands over to the module
+//! that knows how to do the work.
+
+use serde::Serialize;
+use serde_json::Value;
+use tauri::{AppHandle, Manager};
+
+use crate::apps::{self, catalog, icons, watcher, windows, DockApp};
+use crate::config::{self, Pin, Settings};
+use crate::shell::{backdrop, sentinel, workarea};
+use crate::system::{self, audio, brightness, media, network, power, Pulse};
+use crate::util::{on_shell_thread, post_to_shell_thread};
+use crate::dock;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct About {
+    version: &'static str,
+    author: &'static str,
+    repository: &'static str,
+    data_folder: String,
+    /// Whether this system can blur what is behind the dock.
+    blur: bool,
+}
+
+#[tauri::command]
+pub fn about() -> About {
+    About {
+        version: env!("CARGO_PKG_VERSION"),
+        author: "DRV0iD (NiMAA)",
+        repository: env!("CARGO_PKG_REPOSITORY"),
+        data_folder: config::dir().to_string_lossy().into_owned(),
+        blur: backdrop::available(),
+    }
+}
+
+#[tauri::command]
+pub fn settings() -> Settings {
+    config::get()
+}
+
+#[tauri::command]
+pub fn update_settings(app: AppHandle, changes: Value) -> Result<Settings, String> {
+    let before = config::get();
+    let after = config::patch(changes)?;
+    crate::apply_settings(&app, &before, &after);
+    Ok(after)
+}
+
+// Not async on purpose: synchronous commands run on the main thread, which is the
+// thread that owns the backdrop window.
+#[tauri::command]
+pub fn set_shape(glass: Vec<[f64; 5]>, hot: Vec<[f64; 4]>) {
+    dock::set_shape(&glass, &hot);
+}
+
+#[tauri::command]
+pub fn dock_ready(app: AppHandle) {
+    dock::reveal(&app);
+}
+
+/// How much of the bottom edge the dock wants kept free of maximised windows, in
+/// CSS pixels.
+#[tauri::command]
+pub fn reserve(height: f64) {
+    let settings = config::get();
+    let wanted = if settings.reserve_space && !settings.auto_hide { dock::to_physical(height) } else { 0 };
+    workarea::request(wanted);
+}
+
+#[tauri::command]
+pub fn focus_dock(app: AppHandle) {
+    dock::focus(&app);
+}
+
+#[tauri::command]
+pub fn apps() -> Vec<DockApp> {
+    watcher::latest()
+}
+
+#[tauri::command]
+pub fn pulse() -> Pulse {
+    system::latest()
+}
+
+#[tauri::command]
+pub async fn icon(source: String) -> Option<String> {
+    on_shell_thread(move || icons::data_url(&source)).await.flatten()
+}
+
+#[tauri::command]
+pub async fn installed_apps(refresh: bool) -> Vec<catalog::Installed> {
+    on_shell_thread(move || catalog::installed(refresh)).await.unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn launch(target: String) {
+    post_to_shell_thread(move || apps::launch(&target));
+}
+
+/// A click on a dock icon. Starts the app if it is not running, brings it forward if it
+/// is, and tucks it away if it was already in front. `fresh` forces a new instance.
+#[tauri::command]
+pub fn app_clicked(key: String, fresh: bool) {
+    let open = windows::list();
+    let mine: Vec<&windows::AppWindow> = open.iter().filter(|w| w.key() == key).collect();
+
+    if mine.is_empty() || fresh {
+        if let Some(app) = watcher::latest().into_iter().find(|app| app.key == key) {
+            post_to_shell_thread(move || apps::launch(&app.launch));
+        }
+        return;
+    }
+
+    // The dock has focus by now, so "in front" means in front before the click.
+    let front = sentinel::last_foreign_window();
+    match mine.iter().position(|w| w.hwnd == front && !w.minimized) {
+        Some(_) if mine.len() == 1 => windows::minimize(front),
+        Some(_) => {
+            // several windows: step through them in a stable order
+            let mut handles: Vec<isize> = mine.iter().map(|w| w.hwnd).collect();
+            handles.sort();
+            let at = handles.iter().position(|h| *h == front).unwrap_or(0);
+            windows::activate(handles[(at + 1) % handles.len()]);
+        }
+        // `list` is front to back, so the first one is the most recently used
+        None => windows::activate(mine[0].hwnd),
+    }
+    watcher::nudge();
+}
+
+#[tauri::command]
+pub fn window_action(id: String, action: String) -> Result<(), String> {
+    let hwnd: isize = id.parse().map_err(|_| "bad window id".to_string())?;
+    if !windows::exists(hwnd) {
+        return Err("that window is gone".into());
+    }
+    match action.as_str() {
+        "focus" => windows::activate(hwnd),
+        "minimize" => windows::minimize(hwnd),
+        "close" => windows::close(hwnd),
+        other => return Err(format!("unknown window action: {other}")),
+    }
+    watcher::nudge();
+    Ok(())
+}
+
+fn pins_changed(app: &AppHandle, after: Settings) {
+    crate::announce_settings(app, &after);
+    watcher::nudge();
+}
+
+#[tauri::command]
+pub fn pin(app: AppHandle, key: String, name: String, icon: String, launch: String) {
+    let after = config::update(|settings| {
+        if !settings.pins.iter().any(|pin| pin.key == key) {
+            settings.pins.push(Pin { key, name, icon, launch });
+        }
+    });
+    pins_changed(&app, after);
+}
+
+#[tauri::command]
+pub fn unpin(app: AppHandle, key: String) {
+    let after = config::update(|settings| settings.pins.retain(|pin| pin.key != key));
+    pins_changed(&app, after);
+}
+
+#[tauri::command]
+pub fn move_pin(app: AppHandle, key: String, to: usize) {
+    let after = config::update(|settings| {
+        if let Some(from) = settings.pins.iter().position(|pin| pin.key == key) {
+            let pin = settings.pins.remove(from);
+            let to = to.min(settings.pins.len());
+            settings.pins.insert(to, pin);
+        }
+    });
+    pins_changed(&app, after);
+}
+
+#[tauri::command]
+pub async fn set_volume(percent: u8) {
+    on_shell_thread(move || audio::set_level(percent.min(100) as f32 / 100.0)).await;
+}
+
+#[tauri::command]
+pub async fn set_muted(muted: bool) {
+    on_shell_thread(move || audio::set_muted(muted)).await;
+}
+
+#[tauri::command]
+pub async fn set_brightness(percent: u32) {
+    on_shell_thread(move || brightness::set(percent)).await;
+}
+
+#[tauri::command]
+pub async fn set_bluetooth(on: bool) {
+    on_shell_thread(move || network::set_bluetooth(on)).await;
+}
+
+#[tauri::command]
+pub async fn media_control(action: String) {
+    on_shell_thread(move || media::control(&action)).await;
+}
+
+#[tauri::command]
+pub fn media_cover() -> Option<String> {
+    media::cover()
+}
+
+#[tauri::command]
+pub fn power_action(action: String) -> Result<(), String> {
+    power::run(&action)
+}
+
+/// The front end names a page, it never gets to pass a URI of its own.
+#[tauri::command]
+pub fn open_page(page: String) -> Result<(), String> {
+    let target = match page.as_str() {
+        "wifi" => "ms-settings:network-wifi",
+        "network" => "ms-settings:network-status",
+        "bluetooth" => "ms-settings:bluetooth",
+        "sound" => "ms-settings:sound",
+        "display" => "ms-settings:display",
+        "nightlight" => "ms-settings:nightlight",
+        "datetime" => "ms-settings:dateandtime",
+        "snip" => "ms-screenclip:",
+        "taskmanager" => "taskmgr.exe",
+        "project" => env!("CARGO_PKG_REPOSITORY"),
+        "data" => {
+            let folder = config::dir().to_string_lossy().into_owned();
+            post_to_shell_thread(move || apps::launch(&folder));
+            return Ok(());
+        }
+        other => return Err(format!("unknown page: {other}")),
+    };
+    post_to_shell_thread(move || apps::launch(target));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn open_settings(app: AppHandle) {
+    crate::open_settings(&app);
+}
+
+#[tauri::command]
+pub fn close_settings(app: AppHandle) {
+    if let Some(window) = app.get_webview_window("settings") {
+        let _ = window.close();
+    }
+}
+
+#[tauri::command]
+pub fn quit(app: AppHandle) {
+    crate::quit(&app);
+}
