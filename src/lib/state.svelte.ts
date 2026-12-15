@@ -20,6 +20,7 @@ const defaults: Settings = {
   barWidgets: ["search", "media", "stats", "status", "clock"],
   weatherPlace: null,
   fahrenheit: false,
+  winKey: true,
   pins: [],
   seeded: false,
 };
@@ -132,6 +133,13 @@ export function openMenu(menu: MenuTarget): void {
 export function closeAll(): void {
   dock.panel = null;
   dock.menu = null;
+}
+
+/** Closed from the keyboard: the window the user was in gets the keyboard back. */
+export function dismiss(): void {
+  if (dock.panel === null && dock.menu === null) return;
+  closeAll();
+  void backend.releaseFocus();
 }
 
 export async function change(changes: Partial<Settings>): Promise<void> {

@@ -20,6 +20,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::Shell::ABN_POSCHANGED;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowW, GetMessageW, GetSystemMetrics,
+    GetWindowThreadProcessId,
     IsWindow, PostMessageW, RegisterClassW, RegisterWindowMessageW, SetLayeredWindowAttributes, SetTimer, ShowWindow,
     TranslateMessage, EVENT_SYSTEM_FOREGROUND, LWA_ALPHA, MSG, SM_CYSCREEN, SPI_SETWORKAREA,
     SW_SHOWNOACTIVATE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CLOSE,
@@ -69,6 +70,18 @@ fn tell(signal: Signal) {
 /// The window that had focus before the user reached for the dock.
 pub fn last_foreign_window() -> isize {
     LAST_FOREIGN.load(Ordering::SeqCst)
+}
+
+/// Remembers `hwnd` as that window, unless it is one of ours. The foreground hook only
+/// reports changes, so a window that was in front all along would otherwise be unknown.
+pub fn note_foreground(hwnd: HWND) {
+    let mut owner = 0u32;
+    unsafe {
+        GetWindowThreadProcessId(hwnd, Some(&mut owner));
+    }
+    if !hwnd.is_invalid() && owner != 0 && owner != std::process::id() {
+        LAST_FOREIGN.store(hwnd.0 as isize, Ordering::SeqCst);
+    }
 }
 
 /// Post a message to the sentinel from any thread. Quietly does nothing before it is up.

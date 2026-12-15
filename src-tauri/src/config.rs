@@ -76,6 +76,8 @@ pub struct Settings {
     pub bar_widgets: Vec<String>,
     pub weather_place: Option<Place>,
     pub fahrenheit: bool,
+    /// Tapping the Windows key opens the launcher instead of Start.
+    pub win_key: bool,
     pub pins: Vec<Pin>,
     /// False until the first start has imported the taskbar pins.
     pub seeded: bool,
@@ -101,6 +103,7 @@ impl Default for Settings {
             bar_widgets: names(&["search", "media", "stats", "status", "clock"]),
             weather_place: None,
             fahrenheit: false,
+            win_key: true,
             pins: Vec::new(),
             seeded: false,
         }

@@ -6,7 +6,7 @@
   import { growth, magnify } from "../lib/magnify";
   import { openRequestedPanel } from "../lib/preview";
   import { watchShape } from "../lib/shape";
-  import { closeAll, dock, openMenu, shownWidgets, toggle } from "../lib/state.svelte";
+  import { closeAll, dismiss, dock, openMenu, shownWidgets, toggle } from "../lib/state.svelte";
   import type { PanelName, WidgetId } from "../lib/types";
   import AppMenu from "../panels/AppMenu.svelte";
   import CalendarPanel from "../panels/CalendarPanel.svelte";
@@ -69,12 +69,18 @@
   });
 
   let hovering = $state(false);
+  let startButton: HTMLButtonElement;
 
   onMount(() => {
     watchShape();
     window.addEventListener("blur", closeAll);
     window.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closeAll();
+      if (event.key === "Escape") dismiss();
+    });
+    // the Windows key
+    on("launcher", () => {
+      if (dock.panel === "launcher") dismiss();
+      else toggle("launcher", startButton);
     });
     // The window stops receiving the mouse the moment the cursor leaves the hot
     // areas, and a leave event is not guaranteed to arrive first.
@@ -140,6 +146,7 @@
     <div class="dock glass" data-glass data-hot oncontextmenu={dockMenu} role="toolbar" tabindex="-1" aria-label="Dock">
       <button
         class="start"
+        bind:this={startButton}
         class:open={dock.panel === "launcher"}
         aria-label={t("Apps")}
         onclick={(event) => toggle("launcher", event.currentTarget)}

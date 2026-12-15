@@ -17,7 +17,7 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use config::{Glass, Settings};
 use shell::sentinel::Signal;
-use shell::{autostart, backdrop, guard, sentinel, taskbar};
+use shell::{autostart, backdrop, guard, sentinel, taskbar, winkey};
 
 pub const GUARD_FLAG: &str = guard::FLAG;
 
@@ -63,6 +63,11 @@ fn seed_pins() {
     });
 }
 
+/// With the Windows taskbar still in use, Start keeps its key.
+fn takes_windows_key(settings: &Settings) -> bool {
+    settings.win_key && settings.replace_taskbar
+}
+
 pub(crate) fn announce_settings(app: &AppHandle, settings: &Settings) {
     let _ = app.emit("settings", settings);
 }
@@ -89,6 +94,7 @@ pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Setting
         apps::watcher::nudge();
     }
     system::clipboard::set_enabled(after.uses("clipboard"));
+    winkey::set_enabled(takes_windows_key(after));
     announce_settings(app, after);
 }
 
@@ -110,8 +116,15 @@ pub(crate) fn open_settings(app: &AppHandle) {
             .decorations(false)
             .center()
             .build();
-        if let Err(err) = built {
-            config::log(&format!("settings window: {err}"));
+        match built {
+            Ok(window) => {
+                let _ = app.run_on_main_thread(move || {
+                    if let Ok(hwnd) = window.hwnd() {
+                        shell::ignore_menu_key(hwnd);
+                    }
+                });
+            }
+            Err(err) => config::log(&format!("settings window: {err}")),
         }
     });
 }
@@ -189,6 +202,11 @@ fn setup(app: &AppHandle) {
         let _ = handle.emit("clipboard", system::clipboard::items());
     });
     let handle = app.clone();
+    winkey::start(move || {
+        let _ = handle.emit("launcher", ());
+    });
+    winkey::set_enabled(takes_windows_key(&settings));
+    let handle = app.clone();
     sentinel::start(move |signal| on_signal(&handle, signal));
 
     if settings.replace_taskbar {
@@ -232,6 +250,11 @@ pub fn run() {
     seed_pins();
 
     let app = tauri::Builder::default()
+        // The window library would otherwise sign every window up for raw keyboard
+        // input, which nothing here reads. Worse, Windows stops calling a process's own
+        // keyboard hook while one of its windows has focus and raw input is on, and the
+        // Windows key would open Start whenever the launcher is already open.
+        .device_event_filter(tauri::DeviceEventFilter::Always)
         .invoke_handler(tauri::generate_handler![
             ipc::about,
             ipc::settings,
@@ -240,6 +263,7 @@ pub fn run() {
             ipc::dock_ready,
             ipc::reserve,
             ipc::focus_dock,
+            ipc::release_focus,
             ipc::apps,
             ipc::pulse,
             ipc::icon,

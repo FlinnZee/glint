@@ -74,6 +74,11 @@ pub fn focus_dock(app: AppHandle) {
 }
 
 #[tauri::command]
+pub fn release_focus(app: AppHandle) {
+    dock::release_focus(&app);
+}
+
+#[tauri::command]
 pub fn apps() -> Vec<DockApp> {
     watcher::latest()
 }

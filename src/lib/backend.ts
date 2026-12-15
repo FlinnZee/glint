@@ -24,6 +24,7 @@ export const backend = {
   dockReady: () => call<void>("dock_ready"),
   reserve: (height: number) => call<void>("reserve", { height }),
   focusDock: () => call<void>("focus_dock"),
+  releaseFocus: () => call<void>("release_focus"),
 
   apps: () => call<DockApp[]>("apps"),
   icon: (source: string) => call<string | null>("icon", { source }),

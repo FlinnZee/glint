@@ -278,6 +278,15 @@
           <Switch on={settings.autoHide} label="Hide automatically" onchange={(autoHide) => change({ autoHide })} />
         </Row>
 
+        <Row
+          title={t("Windows key opens the launcher")}
+          hint={settings.replaceTaskbar
+            ? t("Tap it on its own. Shortcuts like Win+E keep working.")
+            : t("Only while Glint replaces the taskbar.")}
+        >
+          <Switch on={settings.winKey} label={t("Windows key opens the launcher")} onchange={(winKey) => change({ winKey })} />
+        </Row>
+
         <Row title="Step aside for fullscreen" hint="Games, videos and presentations get the whole screen.">
           <Switch on={settings.hideOnFullscreen} label="Step aside for fullscreen" onchange={(hideOnFullscreen) => change({ hideOnFullscreen })} />
         </Row>

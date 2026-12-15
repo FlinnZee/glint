@@ -19,12 +19,13 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Webview
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetWindowLongPtrW, SetForegroundWindow, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE,
+    GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, SetForegroundWindow, SetWindowLongPtrW, ShowWindow,
+    GWL_EXSTYLE,
     SW_HIDE, SW_SHOWNOACTIVATE, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 
 use crate::shell::backdrop::{self, Pane};
-use crate::shell::taskbar;
+use crate::shell::{sentinel, taskbar, winkey};
 
 pub const LABEL: &str = "dock";
 
@@ -75,7 +76,20 @@ fn pass_through(hwnd: HWND, on: bool) {
 pub fn focus(app: &AppHandle) {
     if let Some(hwnd) = window(app).as_ref().and_then(raw) {
         unsafe {
+            // so there is somewhere to hand it back to afterwards
+            sentinel::note_foreground(GetForegroundWindow());
             let _ = SetForegroundWindow(hwnd);
+        }
+    }
+}
+
+/// Hands the keyboard back to the window that had it before the dock took it.
+pub fn release_focus(app: &AppHandle) {
+    let Some(hwnd) = window(app).as_ref().and_then(raw) else { return };
+    let before = sentinel::last_foreign_window();
+    unsafe {
+        if GetForegroundWindow() == hwnd && before != 0 {
+            let _ = SetForegroundWindow(HWND(before as *mut core::ffi::c_void));
         }
     }
 }
@@ -160,6 +174,7 @@ pub fn reveal(app: &AppHandle) {
 /// Hide while something fullscreen is in front, show again after.
 pub fn set_obscured(app: &AppHandle, obscured: bool) {
     OBSCURED.store(obscured, Ordering::SeqCst);
+    winkey::pause(obscured);
     if REVEALED.load(Ordering::SeqCst) {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || show(&handle, !obscured));
@@ -175,6 +190,7 @@ pub fn prepare(app: &AppHandle) {
     // Layered is what makes WS_EX_TRANSPARENT mean "clicks go to the window below".
     edit_ex_style(hwnd, WS_EX_TOOLWINDOW.0 | WS_EX_LAYERED.0, WS_EX_APPWINDOW.0);
     pass_through(hwnd, true);
+    crate::shell::ignore_menu_key(hwnd);
 
     // Tie it to the backdrop so the pair moves through z-order together.
     if backdrop::create().is_some() {

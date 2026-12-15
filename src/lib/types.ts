@@ -46,6 +46,7 @@ export interface Settings {
   barWidgets: WidgetId[];
   weatherPlace: Place | null;
   fahrenheit: boolean;
+  winKey: boolean;
   pins: Pin[];
   seeded: boolean;
 }

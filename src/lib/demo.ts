@@ -59,6 +59,7 @@ let settings: Settings = {
   barWidgets: ["search", "media", "stats", "status", "clock"],
   weatherPlace: { name: "Lisbon", region: "Portugal", latitude: 38.72, longitude: -9.14 },
   fahrenheit: false,
+  winKey: true,
   seeded: true,
   pins: ["files", "browser", "mail", "music"].map((key) => {
     const app = installed.find((a) => a.key === key)!;
