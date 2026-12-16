@@ -86,6 +86,8 @@ pub struct Settings {
     pub minimize_animation: bool,
     /// File name of the picture on the start button, inside the settings folder.
     pub start_image: Option<String>,
+    /// Ask GitHub once a day whether there is a newer version.
+    pub check_updates: bool,
     /// A smaller dock on every other monitor. Experimental.
     pub all_monitors: bool,
     /// A language the interface knows, or "system" to follow Windows.
@@ -119,6 +121,7 @@ impl Default for Settings {
             previews: true,
             minimize_animation: false,
             start_image: None,
+            check_updates: true,
             all_monitors: false,
             language: "system".into(),
             pins: Vec::new(),

@@ -45,6 +45,25 @@
     about = await backend.about();
   });
 
+  const update = $derived(dock.update);
+  const updateBusy = $derived(update.state === "checking" || update.state === "downloading");
+  const updateLine = $derived.by(() => {
+    switch (update.state) {
+      case "checking":
+        return t("Checking…");
+      case "current":
+        return t("Glint is up to date.");
+      case "available":
+        return t("Version {version} is available.", { version: update.version });
+      case "downloading":
+        return update.percent === null ? t("Downloading…") : `${t("Downloading…")} ${update.percent} %`;
+      case "failed":
+        return t("The update server did not answer.");
+      default:
+        return "";
+    }
+  });
+
   // each layout has its own list, and this page edits the one that is showing
   const listName = $derived(settings.layout === "bar" ? "barWidgets" : "pillWidgets");
   const active = $derived(settings[listName]);
@@ -123,6 +142,9 @@
         <button class:current={section === entry.id} onclick={() => (section = entry.id)}>
           <Icon name={entry.icon} size={17} />
           {t(entry.label)}
+          {#if entry.id === "about" && update.state === "available"}
+            <span class="news"></span>
+          {/if}
         </button>
       {/each}
     </nav>
@@ -405,6 +427,24 @@
             <button onclick={() => backend.openPage("project")}><Icon name="external" size={15} /> {t("Project page")}</button>
             <button onclick={() => backend.openPage("data")}><Icon name="folder" size={15} /> {t("Settings folder")}</button>
             <button class="quit" onclick={() => backend.quit()}><Icon name="power" size={15} /> {t("Restore taskbar and quit")}</button>
+          </div>
+
+          <div class="updates">
+            <h3>{t("Updates")}</h3>
+            <Row title={t("Look for updates")} hint={t("Asks GitHub once a day whether there is a newer version.")}>
+              <Switch on={settings.checkUpdates} label={t("Look for updates")} onchange={(checkUpdates) => change({ checkUpdates })} />
+            </Row>
+            <div class="update">
+              <span class:found={update.state === "available"} aria-live="polite">{updateLine}</span>
+              {#if update.state === "available"}
+                <button class="go" onclick={() => backend.installUpdate()}>
+                  <Icon name="download" size={15} />
+                  {t("Install and restart")}
+                </button>
+              {:else}
+                <button disabled={updateBusy} onclick={() => backend.checkUpdate()}>{t("Check now")}</button>
+              {/if}
+            </div>
           </div>
 
           <p class="thanks">
@@ -903,6 +943,63 @@
 
   .links .quit:hover {
     background: color-mix(in srgb, var(--danger) 30%, transparent);
+  }
+
+  .updates {
+    width: min(520px, 100%);
+    margin-top: 6px;
+    text-align: start;
+  }
+
+  .update {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 50px;
+    color: var(--ink-soft);
+  }
+
+  .update .found {
+    color: var(--ink);
+  }
+
+  .update button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: var(--tile);
+    border: 1px solid var(--rim-soft);
+  }
+
+  .update button:hover:not(:disabled) {
+    background: var(--tile-hover);
+  }
+
+  .update button:disabled {
+    opacity: 0.5;
+  }
+
+  .update .go {
+    background: var(--lit);
+    border-color: transparent;
+    color: var(--lit-ink);
+  }
+
+  .update .go:hover:not(:disabled) {
+    background: #fff;
+  }
+
+  nav .news {
+    width: 7px;
+    height: 7px;
+    margin-inline-start: auto;
+    border-radius: 99px;
+    background: var(--accent);
   }
 
   .about .thanks {

@@ -24,6 +24,7 @@ png = "0.17"
 base64 = "0.22"
 # the vector types the composition API takes; same crate the windows bindings use
 windows-numerics = "0.3"
+tauri-plugin-updater = "2.12.0"
 
 [dependencies.windows]
 version = "0.62"

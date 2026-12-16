@@ -69,6 +69,13 @@
       </button>
     {/if}
   {:else if target.kind === "dock"}
+    {#if dock.update.state === "available"}
+      <button class="item" onclick={() => run(() => backend.openSettings())}>
+        <Icon name="download" size={15} />
+        <span>{t("Version {version} is available.", { version: dock.update.version })}</span>
+      </button>
+      <hr />
+    {/if}
     <button class="item" onclick={() => run(() => backend.openSettings())}>
       <Icon name="sliders" size={15} />
       <span>{t("Settings")}</span>

@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import * as demo from "./demo";
-import type { About, ClipItem, DockApp, Drive, Installed, Pulse, ScreenTime, Settings, Tray } from "./types";
+import type { About, ClipItem, DockApp, Drive, Installed, Pulse, ScreenTime, Settings, Tray, UpdateStatus } from "./types";
 
 /** False when the page is opened in a plain browser (`npm run dev`), where a stand-in backend answers. */
 export const native = "__TAURI_INTERNALS__" in window;
@@ -24,6 +24,10 @@ export const backend = {
   dockReady: () => call<void>("dock_ready"),
   lensFrame: (after: number) => call<ArrayBuffer>("lens_frame", { after }),
   mirrorSize: (width: number, height: number, fill: boolean) => call<void>("mirror_size", { width, height, fill }),
+
+  updateStatus: () => call<UpdateStatus>("update_status"),
+  checkUpdate: () => call<UpdateStatus>("check_update"),
+  installUpdate: () => call<void>("install_update"),
   reserve: (height: number) => call<void>("reserve", { height }),
   focusDock: () => call<void>("focus_dock"),
   releaseFocus: () => call<void>("release_focus"),

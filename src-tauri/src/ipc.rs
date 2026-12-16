@@ -65,6 +65,21 @@ pub fn lens_frame(after: u32) -> tauri::ipc::Response {
     tauri::ipc::Response::new(lens::picture(after, dock::origin()))
 }
 
+#[tauri::command]
+pub fn update_status() -> crate::updates::Status {
+    crate::updates::status()
+}
+
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> crate::updates::Status {
+    crate::updates::check(&app).await
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    crate::updates::install(&app).await
+}
+
 /// From the page of a dock on another screen: how large its bar is, in CSS pixels.
 #[tauri::command]
 pub fn mirror_size(window: tauri::WebviewWindow, width: f64, height: f64, fill: bool) {

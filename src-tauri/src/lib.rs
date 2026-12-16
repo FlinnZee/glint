@@ -6,6 +6,7 @@ mod mirrors;
 mod shell;
 mod startbutton;
 mod system;
+mod updates;
 mod util;
 
 use std::time::Duration;
@@ -172,10 +173,15 @@ pub(crate) fn open_settings(app: &AppHandle) {
     });
 }
 
-pub(crate) fn quit(app: &AppHandle) {
+/// Everything that has to be undone before the program goes away.
+pub(crate) fn leave_desktop() {
     apps::screentime::save();
     taskbar::leaving();
     shell::release_desktop();
+}
+
+pub(crate) fn quit(app: &AppHandle) {
+    leave_desktop();
     app.exit(0);
 }
 
@@ -275,6 +281,7 @@ fn setup(app: &AppHandle) {
     }
     dock::place(app);
     mirrors::sync(app);
+    updates::start(app.clone());
     dock::watch_pointer(app.clone());
 
     apps::watcher::start(app.clone());
@@ -317,6 +324,7 @@ pub fn run() {
         // keyboard hook while one of its windows has focus and raw input is on, and the
         // Windows key would open Start whenever the launcher is already open.
         .device_event_filter(tauri::DeviceEventFilter::Always)
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             ipc::about,
             ipc::settings,
@@ -332,6 +340,9 @@ pub fn run() {
             ipc::set_icon_spots,
             ipc::lens_frame,
             ipc::mirror_size,
+            ipc::update_status,
+            ipc::check_update,
+            ipc::install_update,
             ipc::start_image,
             ipc::choose_start_image,
             ipc::clear_start_image,

@@ -1,5 +1,5 @@
 import { backend, on } from "./backend";
-import type { ClipItem, DockApp, Drive, MenuTarget, PanelName, Pulse, ScreenTime, Settings, WidgetId } from "./types";
+import type { ClipItem, DockApp, Drive, MenuTarget, PanelName, Pulse, ScreenTime, Settings, UpdateStatus, WidgetId } from "./types";
 import type { Forecast } from "./weather";
 
 const defaults: Settings = {
@@ -23,6 +23,7 @@ const defaults: Settings = {
   winKey: true,
   previews: true,
   allMonitors: false,
+  checkUpdates: true,
   minimizeAnimation: false,
   startImage: null,
   language: "system",
@@ -60,6 +61,7 @@ export const dock = $state({
   /** Whether liquid glass can be offered, and whether its picture of the screen is arriving. */
   liquid: false,
   lens: false,
+  update: { state: "idle" } as UpdateStatus,
 
   /** The app whose windows are previewed above its icon. */
   preview: null as { key: string; x: number } | null,
@@ -100,6 +102,7 @@ export async function connect(): Promise<void> {
   on<Pulse>("pulse", takePulse);
   on<ClipItem[]>("clipboard", (clips) => (dock.clips = clips));
   on<Drive[]>("drives", (drives) => (dock.drives = drives));
+  on<UpdateStatus>("update", (update) => (dock.update = update));
 
   const [settings, apps, pulse, about] = await Promise.all([
     backend.settings(),
@@ -114,6 +117,7 @@ export async function connect(): Promise<void> {
   takePulse(pulse);
   void backend.clipboardItems().then((clips) => (dock.clips = clips));
   void backend.drives().then((drives) => (dock.drives = drives));
+  void backend.updateStatus().then((update) => (dock.update = update));
 
   setInterval(() => (dock.now = new Date()), 1000);
 }

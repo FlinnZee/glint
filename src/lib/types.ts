@@ -50,6 +50,7 @@ export interface Settings {
   winKey: boolean;
   previews: boolean;
   allMonitors: boolean;
+  checkUpdates: boolean;
   minimizeAnimation: boolean;
   startImage: string | null;
   /** A language id from lib/i18n, or "system". */
@@ -168,3 +169,9 @@ export type MenuTarget =
   | { kind: "app"; key: string; x: number }
   | { kind: "dock"; x: number }
   | { kind: "start"; x: number };
+
+/** Where the search for a newer version stands. */
+export type UpdateStatus =
+  | { state: "idle" | "checking" | "current" | "failed" }
+  | { state: "available"; version: string }
+  | { state: "downloading"; percent: number | null };

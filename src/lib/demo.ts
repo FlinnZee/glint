@@ -62,6 +62,7 @@ let settings: Settings = {
   winKey: true,
   previews: true,
   allMonitors: false,
+  checkUpdates: true,
   minimizeAnimation: false,
   language: "system",
   startImage: null,
@@ -201,6 +202,13 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
       return answer({ version: "0.1.0", author: "DRV0iD (NiMAA)", repository: "https://github.com/FlinnZee/glint", dataFolder: "%APPDATA%\\glint", blur: true, liquid: true });
     case "settings":
       return answer(settings);
+    case "update_status":
+      return answer({ state: "idle" });
+    case "check_update":
+      emit("update", { state: "checking" });
+      await new Promise((done) => setTimeout(done, 700));
+      emit("update", { state: "current" });
+      return answer({ state: "current" });
     case "lens_frame":
       // no screen to read in a browser tab; the page shows blur instead
       return answer(new ArrayBuffer(4));
