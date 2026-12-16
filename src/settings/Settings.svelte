@@ -3,7 +3,7 @@
   import logo from "../../assets/glint.svg";
   import AppIcon from "../lib/AppIcon.svelte";
   import { backend } from "../lib/backend";
-  import { t } from "../lib/i18n";
+  import { languages, t } from "../lib/i18n";
   import Icon, { type IconName } from "../lib/Icon.svelte";
   import { change, dock } from "../lib/state.svelte";
   import type { About, Place, WidgetId } from "../lib/types";
@@ -117,38 +117,51 @@
       {#each sections as entry (entry.id)}
         <button class:current={section === entry.id} onclick={() => (section = entry.id)}>
           <Icon name={entry.icon} size={17} />
-          {entry.label}
+          {t(entry.label)}
         </button>
       {/each}
     </nav>
     <p class="hotkey" data-tauri-drag-region>
-      <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>T</kbd>
-      <span>brings the Windows taskbar back, whatever happens.</span>
+      <bdi dir="ltr"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>T</kbd></bdi>
+      <span>{t("brings the Windows taskbar back, whatever happens.")}</span>
     </p>
   </aside>
 
   <main>
     <header data-tauri-drag-region>
-      <h1 data-tauri-drag-region>{sections.find((entry) => entry.id === section)?.label}</h1>
-      <button class="close" aria-label="Close" onclick={() => backend.closeSettings()}>
+      <h1 data-tauri-drag-region>{t(sections.find((entry) => entry.id === section)?.label ?? "")}</h1>
+      <button class="close" aria-label={t("Close")} onclick={() => backend.closeSettings()}>
         <Icon name="close" size={16} />
       </button>
     </header>
 
     <div class="page">
       {#if section === "look"}
-        <Row title="Layout" hint="A floating pill in the middle, or a bar from edge to edge.">
+        <Row title={t("Language")}>
+          <div class="language">
+            <Icon name="globe" size={17} />
+            <select value={settings.language} onchange={(event) => change({ language: event.currentTarget.value })}>
+              <option value="system">{t("Same as Windows")}</option>
+              {#each languages as entry (entry.id)}
+                <option value={entry.id}>{entry.name}</option>
+              {/each}
+            </select>
+          </div>
+        </Row>
+
+        <Row title={t("Layout")} hint={t("A floating pill in the middle, or a bar from edge to edge.")}>
           <div class="segments">
             <button class:on={settings.layout === "pill"} onclick={() => change({ layout: "pill" })}>
-              <Icon name="pill" size={18} /> Pill
+              <Icon name="pill" size={18} /> {t("Pill")}
             </button>
             <button class:on={settings.layout === "bar"} onclick={() => change({ layout: "bar" })}>
-              <Icon name="bar" size={18} /> Bar
+              <Icon name="bar" size={18} /> {t("Bar")}
             </button>
           </div>
         </Row>
 
-        <Row title="Icon size" hint="{settings.iconSize} px">
+        <!-- the mark in front keeps "44 px" in that order inside right-to-left text -->
+        <Row title={t("Icon size")} hint="&lrm;{settings.iconSize} px">
           <input
             type="range"
             min="32"
@@ -173,25 +186,25 @@
           </div>
         </Row>
 
-        <Row title="Magnify on hover" hint="Icons swell under the cursor.">
-          <Switch on={settings.magnify} label="Magnify on hover" onchange={(magnify) => change({ magnify })} />
+        <Row title={t("Magnify on hover")} hint={t("Icons swell under the cursor.")}>
+          <Switch on={settings.magnify} label={t("Magnify on hover")} onchange={(magnify) => change({ magnify })} />
         </Row>
 
         <Row
-          title="Glass"
+          title={t("Glass")}
           hint={dock.blur
-            ? "Blur shows what is behind the dock. Solid is easier on old graphics cards."
-            : "Blur needs Windows 11. On this system the glass is solid."}
+            ? t("Blur shows what is behind the dock. Solid is easier on old graphics cards.")
+            : t("Blur needs Windows 11. On this system the glass is solid.")}
         >
           <div class="segments">
             <button class:on={dock.blur && settings.glass === "blur"} disabled={!dock.blur} onclick={() => change({ glass: "blur" })}>
-              Blur
+              {t("Blur")}
             </button>
-            <button class:on={!dock.blur || settings.glass === "solid"} onclick={() => change({ glass: "solid" })}>Solid</button>
+            <button class:on={!dock.blur || settings.glass === "solid"} onclick={() => change({ glass: "solid" })}>{t("Solid")}</button>
           </div>
         </Row>
 
-        <Row title="Darkness" hint="How much the glass is smoked.">
+        <Row title={t("Darkness")} hint={t("How much the glass is smoked.")}>
           <input
             type="range"
             min="0"
@@ -202,14 +215,14 @@
           />
         </Row>
 
-        <Row title="Accent" hint="The running indicator and the things that are switched on.">
+        <Row title={t("Accent")} hint={t("The running indicator and the things that are switched on.")}>
           <div class="swatches">
             {#each accents as accent (accent.value)}
               <button
                 class:on={settings.accent.toLowerCase() === accent.value}
                 style:--swatch={accent.value}
-                title={accent.name}
-                aria-label={accent.name}
+                title={t(accent.name)}
+                aria-label={t(accent.name)}
                 onclick={() => change({ accent: accent.value })}
               ></button>
             {/each}
@@ -286,21 +299,21 @@
           <Switch on={settings.fahrenheit} label={t("Fahrenheit")} onchange={(fahrenheit) => change({ fahrenheit })} />
         </Row>
       {:else if section === "behaviour"}
-        <Row title="Replace the Windows taskbar" hint="The taskbar is hidden while Glint runs and comes back when it quits.">
-          <Switch on={settings.replaceTaskbar} label="Replace the Windows taskbar" onchange={(replaceTaskbar) => change({ replaceTaskbar })} />
+        <Row title={t("Replace the Windows taskbar")} hint={t("The taskbar is hidden while Glint runs and comes back when it quits.")}>
+          <Switch on={settings.replaceTaskbar} label={t("Replace the Windows taskbar")} onchange={(replaceTaskbar) => change({ replaceTaskbar })} />
         </Row>
 
-        <Row title="Keep windows off the dock" hint="Maximised windows stop above the dock instead of going under it.">
+        <Row title={t("Keep windows off the dock")} hint={t("Maximised windows stop above the dock instead of going under it.")}>
           <Switch
             on={settings.reserveSpace && !settings.autoHide}
             disabled={settings.autoHide}
-            label="Keep windows off the dock"
+            label={t("Keep windows off the dock")}
             onchange={(reserveSpace) => change({ reserveSpace })}
           />
         </Row>
 
-        <Row title="Hide automatically" hint="The dock slides away and returns when the cursor touches the bottom edge.">
-          <Switch on={settings.autoHide} label="Hide automatically" onchange={(autoHide) => change({ autoHide })} />
+        <Row title={t("Hide automatically")} hint={t("The dock slides away and returns when the cursor touches the bottom edge.")}>
+          <Switch on={settings.autoHide} label={t("Hide automatically")} onchange={(autoHide) => change({ autoHide })} />
         </Row>
 
         <Row
@@ -327,42 +340,42 @@
           />
         </Row>
 
-        <Row title="Step aside for fullscreen" hint="Games, videos and presentations get the whole screen.">
-          <Switch on={settings.hideOnFullscreen} label="Step aside for fullscreen" onchange={(hideOnFullscreen) => change({ hideOnFullscreen })} />
+        <Row title={t("Step aside for fullscreen")} hint={t("Games, videos and presentations get the whole screen.")}>
+          <Switch on={settings.hideOnFullscreen} label={t("Step aside for fullscreen")} onchange={(hideOnFullscreen) => change({ hideOnFullscreen })} />
         </Row>
 
-        <Row title="Start with Windows">
-          <Switch on={settings.autostart} label="Start with Windows" onchange={(autostart) => change({ autostart })} />
+        <Row title={t("Start with Windows")}>
+          <Switch on={settings.autostart} label={t("Start with Windows")} onchange={(autostart) => change({ autostart })} />
         </Row>
 
-        <Row title="24-hour clock">
-          <Switch on={settings.clock24h} label="24-hour clock" onchange={(clock24h) => change({ clock24h })} />
+        <Row title={t("24-hour clock")}>
+          <Switch on={settings.clock24h} label={t("24-hour clock")} onchange={(clock24h) => change({ clock24h })} />
         </Row>
 
-        <Row title="Show seconds">
-          <Switch on={settings.showSeconds} label="Show seconds" onchange={(showSeconds) => change({ showSeconds })} />
+        <Row title={t("Show seconds")}>
+          <Switch on={settings.showSeconds} label={t("Show seconds")} onchange={(showSeconds) => change({ showSeconds })} />
         </Row>
 
       {:else if section === "apps"}
         {#if settings.pins.length === 0}
-          <p class="empty">Nothing pinned yet. Right-click an app on the dock or in the launcher to pin it.</p>
+          <p class="empty">{t("Nothing pinned yet. Right-click an app on the dock or in the launcher to pin it.")}</p>
         {/if}
         <ul class="pins">
           {#each settings.pins as pin, i (pin.key)}
             <li>
               <span class="art"><AppIcon source={pin.icon} name={pin.name} /></span>
               <span class="name clip">{pin.name}</span>
-              <button aria-label="Move {pin.name} left" disabled={i === 0} onclick={() => backend.movePin(pin.key, i - 1)}>
+              <button aria-label={t("Move {name} towards the start", { name: pin.name })} disabled={i === 0} onclick={() => backend.movePin(pin.key, i - 1)}>
                 <Icon name="up" size={15} />
               </button>
               <button
-                aria-label="Move {pin.name} right"
+                aria-label={t("Move {name} towards the end", { name: pin.name })}
                 disabled={i === settings.pins.length - 1}
                 onclick={() => backend.movePin(pin.key, i + 1)}
               >
                 <Icon name="down" size={15} />
               </button>
-              <button class="remove" aria-label="Unpin {pin.name}" onclick={() => backend.unpin(pin.key)}>
+              <button class="remove" aria-label={t("Unpin {name}", { name: pin.name })} onclick={() => backend.unpin(pin.key)}>
                 <Icon name="close" size={15} />
               </button>
             </li>
@@ -372,19 +385,20 @@
         <div class="about">
           <img src={logo} alt="" draggable="false" />
           <h2>Glint</h2>
-          <p class="version">Version {about?.version ?? ""}</p>
-          <p>A glass dock that stands in for the Windows taskbar.</p>
-          <p class="by">Made by <strong>{about?.author ?? "DRV0iD (NiMAA)"}</strong></p>
+          <p class="version">{t("Version {version}", { version: about?.version ?? "" })}</p>
+          <p>{t("A glass dock that stands in for the Windows taskbar.")}</p>
+          <p class="by">{t("Made by")} <strong>{about?.author ?? "DRV0iD (NiMAA)"}</strong></p>
 
           <div class="links">
-            <button onclick={() => backend.openPage("project")}><Icon name="external" size={15} /> Project page</button>
-            <button onclick={() => backend.openPage("data")}><Icon name="folder" size={15} /> Settings folder</button>
-            <button class="quit" onclick={() => backend.quit()}><Icon name="power" size={15} /> Restore taskbar and quit</button>
+            <button onclick={() => backend.openPage("project")}><Icon name="external" size={15} /> {t("Project page")}</button>
+            <button onclick={() => backend.openPage("data")}><Icon name="folder" size={15} /> {t("Settings folder")}</button>
+            <button class="quit" onclick={() => backend.quit()}><Icon name="power" size={15} /> {t("Restore taskbar and quit")}</button>
           </div>
 
           <p class="thanks">
-            With thanks to Glass Dock by nixouuu and Lucent by Ayoub-Yone, the two projects that
-            showed what a dock on Windows can be. Glint shares no code with either.
+            {t(
+              "With thanks to Glass Dock by nixouuu and Lucent by Ayoub-Yone, the two projects that showed what a dock on Windows can be. Glint shares no code with either.",
+            )}
           </p>
         </div>
       {/if}
@@ -405,7 +419,7 @@
     flex-direction: column;
     padding: 18px 12px 16px;
     background: #0b0c0f;
-    border-right: 1px solid var(--rim-soft);
+    border-inline-end: 1px solid var(--rim-soft);
   }
 
   .brand {
@@ -435,7 +449,7 @@
     height: 36px;
     padding: 0 10px;
     border-radius: 10px;
-    text-align: left;
+    text-align: start;
     color: var(--ink-soft);
     transition:
       background 0.12s,
@@ -471,7 +485,7 @@
 
   kbd {
     display: inline-block;
-    margin-right: 3px;
+    margin-inline-end: 3px;
     padding: 1px 6px;
     border-radius: 6px;
     border: 1px solid var(--rim);
@@ -557,6 +571,24 @@
     accent-color: var(--accent);
   }
 
+  .language {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--ink-soft);
+  }
+
+  .language select {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--rim-soft);
+    background: var(--tile);
+    color: var(--ink);
+    font: inherit;
+    color-scheme: dark;
+  }
+
   .swatches {
     display: flex;
     gap: 8px;
@@ -635,7 +667,7 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
-    margin-left: 4px;
+    margin-inline-start: 4px;
   }
 
   .widgets .text strong {
@@ -701,7 +733,7 @@
     position: absolute;
     z-index: 2;
     top: 40px;
-    left: 0;
+    inset-inline-start: 0;
     width: 300px;
     margin: 0;
     padding: 6px;
@@ -719,7 +751,7 @@
     width: 100%;
     padding: 8px 10px;
     border-radius: 8px;
-    text-align: left;
+    text-align: start;
   }
 
   .found button:hover {
@@ -765,7 +797,7 @@
     flex: none;
     width: 28px;
     height: 28px;
-    margin-right: 8px;
+    margin-inline-end: 8px;
   }
 
   .pins .name {

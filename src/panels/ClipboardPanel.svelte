@@ -102,7 +102,7 @@
     width: 100%;
     padding: 10px 34px 10px 12px;
     border-radius: 14px;
-    text-align: left;
+    text-align: start;
   }
 
   .text {
@@ -133,7 +133,7 @@
   .forget {
     position: absolute;
     top: 7px;
-    right: 7px;
+    inset-inline-end: 7px;
     display: grid;
     place-items: center;
     width: 24px;

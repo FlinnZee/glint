@@ -105,6 +105,8 @@
 <style>
   .slider {
     position: relative;
+    /* fills from the left in every language, like the volume keys on a keyboard */
+    direction: ltr;
     height: 44px;
     border-radius: 15px;
     overflow: hidden;

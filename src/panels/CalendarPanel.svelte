@@ -1,6 +1,7 @@
 <script lang="ts">
   import { backend } from "../lib/backend";
   import { clock, firstWeekday, longDate, monthTitle, weekdayNames } from "../lib/format";
+  import { t } from "../lib/i18n";
   import Icon from "../lib/Icon.svelte";
   import { closeAll, dock } from "../lib/state.svelte";
   import Panel from "./Panel.svelte";
@@ -53,18 +54,18 @@
   }
 </script>
 
-<Panel width={332} anchor={dock.anchor} label="Calendar">
+<Panel width={332} anchor={dock.anchor} label={t("Calendar")}>
   <header>
     <div class="time numeric">{time}<span class="seconds">{seconds}</span></div>
     <div class="today">{longDate(dock.now)}</div>
   </header>
 
   <div class="bar">
-    <button class="month" disabled={onThisMonth} title={onThisMonth ? "" : "Back to this month"} onclick={back}>
+    <button class="month" disabled={onThisMonth} title={onThisMonth ? "" : t("Back to this month")} onclick={back}>
       {monthTitle(month)}
     </button>
-    <button class="nav" aria-label="Previous month" onclick={() => step(-1)}><Icon name="left" size={16} /></button>
-    <button class="nav" aria-label="Next month" onclick={() => step(1)}><Icon name="right" size={16} /></button>
+    <button class="nav" aria-label={t("Previous month")} onclick={() => step(-1)}><Icon name="left" size={16} /></button>
+    <button class="nav" aria-label={t("Next month")} onclick={() => step(1)}><Icon name="right" size={16} /></button>
   </div>
 
   <div class="month-grid" onwheel={wheel}>
@@ -78,7 +79,7 @@
     {/each}
   </div>
 
-  <button class="link" onclick={dateSettings}>Date and time settings</button>
+  <button class="link" onclick={dateSettings}>{t("Date and time settings")}</button>
 </Panel>
 
 <style>
@@ -93,7 +94,7 @@
   }
 
   .seconds {
-    margin-left: 6px;
+    margin-inline-start: 6px;
     font-size: 17px;
     font-weight: 400;
     color: var(--ink-faint);
@@ -112,15 +113,19 @@
   }
 
   .month {
-    margin-right: auto;
+    margin-inline-end: auto;
     padding: 3px 8px;
-    margin-left: -8px;
+    margin-inline-start: -8px;
     border-radius: 8px;
     font: 600 15px var(--display);
   }
 
   .month:not(:disabled):hover {
     background: var(--tile-hover);
+  }
+
+  :global([dir="rtl"]) .nav :global(svg) {
+    transform: scaleX(-1);
   }
 
   .nav {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { backend } from "../lib/backend";
+  import { t } from "../lib/i18n";
   import Icon from "../lib/Icon.svelte";
   import { dock, toggle } from "../lib/state.svelte";
   import type { Media } from "../lib/types";
@@ -38,7 +39,7 @@
       <span class="artist clip">{media.artist}</span>
     {/if}
   </span>
-  <button class="toggle" aria-label={media.playing ? "Pause" : "Play"} onclick={playPause}>
+  <button class="toggle" aria-label={media.playing ? t("Pause") : t("Play")} onclick={playPause}>
     <Icon name={media.playing ? "pause" : "play"} size={15} filled={!media.playing} />
   </button>
 </div>

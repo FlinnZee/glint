@@ -62,6 +62,7 @@ let settings: Settings = {
   winKey: true,
   previews: true,
   minimizeAnimation: false,
+  language: "system",
   startImage: null,
   seeded: true,
   pins: ["files", "browser", "mail", "music"].map((key) => {

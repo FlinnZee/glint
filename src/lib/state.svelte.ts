@@ -24,6 +24,7 @@ const defaults: Settings = {
   previews: true,
   minimizeAnimation: false,
   startImage: null,
+  language: "system",
   pins: [],
   seeded: false,
 };

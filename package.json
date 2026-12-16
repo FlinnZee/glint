@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "locales": "node scripts/check-locales.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },

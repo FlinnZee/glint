@@ -51,6 +51,8 @@ export interface Settings {
   previews: boolean;
   minimizeAnimation: boolean;
   startImage: string | null;
+  /** A language id from lib/i18n, or "system". */
+  language: string;
   pins: Pin[];
   seeded: boolean;
 }

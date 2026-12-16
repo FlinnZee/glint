@@ -105,7 +105,7 @@
         window.dispatchEvent(new Event("dockleave"));
       }
     });
-    openRequestedPanel();
+    openRequestedPanel(t);
   });
 
   // keep maximised windows clear of the dock, plus a little air above it
@@ -162,7 +162,7 @@
       <div class="headroom" data-hot></div>
     {/if}
 
-    <div class="dock glass" data-glass data-hot oncontextmenu={dockMenu} role="toolbar" tabindex="-1" aria-label="Dock">
+    <div class="dock glass" data-glass data-hot oncontextmenu={dockMenu} role="toolbar" tabindex="-1" aria-label={t("Dock")}>
       <button
         class="start"
         bind:this={startButton}

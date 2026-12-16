@@ -102,7 +102,7 @@
     align-items: center;
     gap: 6px;
     height: 20px;
-    padding-left: 4px;
+    padding-inline-start: 4px;
     font-size: 12px;
     color: var(--ink-soft);
   }

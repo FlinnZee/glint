@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import Dock from "./dock/Dock.svelte";
   import Settings from "./settings/Settings.svelte";
+  import { language } from "./lib/i18n";
   import { markPreview } from "./lib/preview";
   import { connect, dock } from "./lib/state.svelte";
 
@@ -26,6 +27,12 @@
     root.style.setProperty("--tint", String(dock.settings.tint));
     // not `data-glass`: that attribute marks the surfaces themselves, see lib/shape.ts
     root.dataset.look = dock.blur ? dock.settings.glass : "solid";
+  });
+
+  $effect(() => {
+    const speaking = language();
+    document.documentElement.lang = speaking.id;
+    document.documentElement.dir = speaking.rtl ? "rtl" : "ltr";
   });
 </script>
 

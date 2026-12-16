@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/i18n";
   import Icon, { type IconName } from "../lib/Icon.svelte";
   import { dock, toggle } from "../lib/state.svelte";
 
@@ -18,7 +19,7 @@
 <button
   class="status"
   class:open={dock.panel === "control"}
-  aria-label="Control center"
+  aria-label={t("Control center")}
   onclick={(event) => toggle("control", event.currentTarget)}
 >
   <Icon name={network} />

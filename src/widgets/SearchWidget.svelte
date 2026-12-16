@@ -17,7 +17,7 @@
     flex: none;
     width: 220px;
     height: calc(var(--icon) - 4px);
-    margin-left: 10px;
+    margin-inline-start: 10px;
     padding: 0 14px;
     border-radius: 13px;
     background: var(--tile);
@@ -33,6 +33,6 @@
   /* the pill has less room to give away */
   :global(.stage:not(.bar)) .search {
     width: 150px;
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { clock, shortDate } from "../lib/format";
+  import { t } from "../lib/i18n";
   import { dock, toggle } from "../lib/state.svelte";
 
   const time = $derived(clock(dock.now, dock.settings.clock24h, dock.settings.showSeconds));
@@ -9,7 +10,7 @@
 <button
   class="clock"
   class:open={dock.panel === "calendar"}
-  aria-label="Calendar"
+  aria-label={t("Calendar")}
   onclick={(event) => toggle("calendar", event.currentTarget)}
 >
   <span class="time numeric">{time}</span>

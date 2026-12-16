@@ -1,5 +1,6 @@
 <script lang="ts">
   import { backend } from "../lib/backend";
+  import { t } from "../lib/i18n";
   import Icon, { type IconName } from "../lib/Icon.svelte";
   import { closeAll } from "../lib/state.svelte";
 
@@ -34,7 +35,7 @@
   {#each actions as action (action.id)}
     <button class="tile" class:armed={armed === action.id} onclick={() => press(action)}>
       <Icon name={action.icon} size={17} />
-      <span>{armed === action.id ? "Sure?" : action.label}</span>
+      <span>{armed === action.id ? t("Sure?") : t(action.label)}</span>
     </button>
   {/each}
 </div>

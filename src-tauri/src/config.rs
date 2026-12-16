@@ -84,6 +84,8 @@ pub struct Settings {
     pub minimize_animation: bool,
     /// File name of the picture on the start button, inside the settings folder.
     pub start_image: Option<String>,
+    /// A language the interface knows, or "system" to follow Windows.
+    pub language: String,
     pub pins: Vec<Pin>,
     /// False until the first start has imported the taskbar pins.
     pub seeded: bool,
@@ -113,6 +115,7 @@ impl Default for Settings {
             previews: true,
             minimize_animation: false,
             start_image: None,
+            language: "system".into(),
             pins: Vec::new(),
             seeded: false,
         }
@@ -137,6 +140,11 @@ impl Settings {
         }
         if self.start_image.as_deref().is_some_and(|name| !crate::startbutton::is_ours(name)) {
             self.start_image = None;
+        }
+        // the front end decides which ones exist; this only keeps nonsense out of the file
+        let tag = self.language.as_str();
+        if tag != "system" && !((2..=3).contains(&tag.len()) && tag.chars().all(|c| c.is_ascii_lowercase())) {
+            self.language = "system".into();
         }
         if let Some(place) = &self.weather_place {
             let sane = place.latitude.abs() <= 90.0 && place.longitude.abs() <= 180.0 && !place.name.trim().is_empty();

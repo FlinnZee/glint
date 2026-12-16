@@ -3,6 +3,7 @@
   import AppIcon from "../lib/AppIcon.svelte";
   import { backend } from "../lib/backend";
   import { match, uptime } from "../lib/format";
+  import { t } from "../lib/i18n";
   import Icon from "../lib/Icon.svelte";
   import { closeAll, dock } from "../lib/state.svelte";
   import type { Installed } from "../lib/types";
@@ -58,7 +59,11 @@
   }
 
   function keys(event: KeyboardEvent): void {
-    switch (event.key) {
+    // in a right-to-left language the grid runs the other way, and so do the arrows
+    const mirrored = document.documentElement.dir === "rtl";
+    const key =
+      mirrored && event.key === "ArrowRight" ? "ArrowLeft" : mirrored && event.key === "ArrowLeft" ? "ArrowRight" : event.key;
+    switch (key) {
       case "Enter":
         open(shown[selected]);
         break;
@@ -89,20 +94,20 @@
   }
 </script>
 
-<Panel width={664} anchor={dock.anchor} label="Apps">
+<Panel width={664} anchor={dock.anchor} label={t("Apps")}>
   <label class="search">
     <Icon name="search" size={18} />
     <input
       bind:this={input}
       bind:value={query}
       onkeydown={keys}
-      placeholder="Search apps"
+      placeholder={t("Search apps")}
       spellcheck="false"
       autocomplete="off"
-      aria-label="Search apps"
+      aria-label={t("Search apps")}
     />
     {#if query}
-      <button class="clear" aria-label="Clear" onclick={() => ((query = ""), input.focus())}>
+      <button class="clear" aria-label={t("Clear")} onclick={() => ((query = ""), input.focus())}>
         <Icon name="close" size={14} />
       </button>
     {/if}
@@ -113,7 +118,7 @@
       <button
         class="entry"
         class:selected={i === selected && query !== ""}
-        title="{app.name}&#10;Right-click to {pinned.has(app.key) ? 'unpin from' : 'pin to'} the dock"
+        title="{app.name}&#10;{pinned.has(app.key) ? t('Right-click to unpin from the dock') : t('Right-click to pin to the dock')}"
         onclick={() => open(app)}
         oncontextmenu={() => togglePin(app)}
       >
@@ -126,9 +131,9 @@
     {:else}
       <p class="empty">
         {#if apps.length === 0}
-          Looking for your apps…
+          {t("Looking for your apps…")}
         {:else}
-          Nothing matches “{query}”.
+          {t("Nothing matches “{query}”.", { query })}
         {/if}
       </p>
     {/each}
@@ -136,9 +141,9 @@
 
   <footer>
     <dl class="stats numeric">
-      <div><dt>CPU</dt><dd>{dock.pulse.cpu}%</dd></div>
-      <div><dt>Memory</dt><dd>{dock.pulse.memory}%</dd></div>
-      <div><dt>Up</dt><dd>{uptime(dock.pulse.uptime)}</dd></div>
+      <div><dt>{t("CPU")}</dt><dd>{dock.pulse.cpu}%</dd></div>
+      <div><dt>{t("Memory")}</dt><dd>{dock.pulse.memory}%</dd></div>
+      <div><dt>{t("Up")}</dt><dd>{uptime(dock.pulse.uptime)}</dd></div>
     </dl>
     <div class="power"><PowerRow /></div>
   </footer>
@@ -258,7 +263,7 @@
   .mark {
     position: absolute;
     top: 6px;
-    right: 8px;
+    inset-inline-end: 8px;
     color: var(--accent);
   }
 
@@ -283,7 +288,7 @@
     display: flex;
     gap: 22px;
     margin: 0;
-    padding-left: 6px;
+    padding-inline-start: 6px;
   }
 
   dt {

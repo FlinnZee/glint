@@ -1,5 +1,6 @@
 <script lang="ts">
   import { backend } from "../lib/backend";
+  import { t } from "../lib/i18n";
   import Icon, { type IconName } from "../lib/Icon.svelte";
   import { closeAll, dock } from "../lib/state.svelte";
   import Panel from "./Panel.svelte";
@@ -15,9 +16,9 @@
   });
 
   const netDetail = $derived.by(() => {
-    if (net.kind === "none") return "Not connected";
-    if (!net.online) return "No internet";
-    return net.kind === "wifi" ? `Wi-Fi · ${net.bars} of 5` : "Wired";
+    if (net.kind === "none") return t("Not connected");
+    if (!net.online) return t("No internet");
+    return net.kind === "wifi" ? t("Wi-Fi · {bars} of 5", { bars: net.bars }) : t("Wired");
   });
 
   const soundIcon = $derived.by((): IconName => {
@@ -42,31 +43,31 @@
   }
 </script>
 
-<Panel width={372} anchor={dock.anchor} label="Control center">
+<Panel width={372} anchor={dock.anchor} label={t("Control center")}>
   <div class="stack">
     <div class="pair">
       <button class="tile card" onclick={() => page(net.kind === "wifi" ? "wifi" : "network")}>
         <span class="badge" class:on={net.online}><Icon name={netIcon} size={19} /></span>
-        <span class="title clip">{net.name || "Network"}</span>
+        <span class="title clip">{net.name || t("Network")}</span>
         <span class="detail clip">{netDetail}</span>
       </button>
 
       {#if pulse.bluetooth !== null}
         <button
           class="tile card"
-          title="Right-click for Bluetooth settings"
+          title={t("Right-click for Bluetooth settings")}
           onclick={() => backend.setBluetooth(!pulse.bluetooth)}
           oncontextmenu={() => page("bluetooth")}
         >
           <span class="badge" class:on={pulse.bluetooth}><Icon name="bluetooth" size={19} /></span>
-          <span class="title">Bluetooth</span>
-          <span class="detail">{pulse.bluetooth ? "On" : "Off"}</span>
+          <span class="title">{t("Bluetooth")}</span>
+          <span class="detail">{pulse.bluetooth ? t("On") : t("Off")}</span>
         </button>
       {:else}
         <button class="tile card" onclick={() => page("sound")}>
           <span class="badge"><Icon name="volume" size={19} /></span>
-          <span class="title">Sound</span>
-          <span class="detail">Devices and output</span>
+          <span class="title">{t("Sound")}</span>
+          <span class="detail">{t("Devices and output")}</span>
         </button>
       {/if}
     </div>
@@ -82,21 +83,21 @@
         </span>
         <span class="track">
           <span class="title clip">{pulse.media.title}</span>
-          <span class="detail clip">{pulse.media.artist || "Now playing"}</span>
+          <span class="detail clip">{pulse.media.artist || t("Now playing")}</span>
         </span>
         <span class="transport">
-          <button aria-label="Previous" onclick={() => backend.mediaControl("previous")}><Icon name="previous" size={16} filled /></button>
-          <button class="main" aria-label={pulse.media.playing ? "Pause" : "Play"} onclick={() => backend.mediaControl("toggle")}>
+          <button aria-label={t("Previous")} onclick={() => backend.mediaControl("previous")}><Icon name="previous" size={16} filled /></button>
+          <button class="main" aria-label={pulse.media.playing ? t("Pause") : t("Play")} onclick={() => backend.mediaControl("toggle")}>
             <Icon name={pulse.media.playing ? "pause" : "play"} size={17} filled={!pulse.media.playing} />
           </button>
-          <button aria-label="Next" onclick={() => backend.mediaControl("next")}><Icon name="next" size={16} filled /></button>
+          <button aria-label={t("Next")} onclick={() => backend.mediaControl("next")}><Icon name="next" size={16} filled /></button>
         </span>
       </div>
     {/if}
 
     {#if pulse.volume !== null}
       <Slider
-        label="Volume"
+        label={t("Volume")}
         icon={soundIcon}
         value={pulse.muted ? 0 : pulse.volume}
         onchange={(value) => {
@@ -108,14 +109,14 @@
     {/if}
 
     {#if pulse.brightness !== null}
-      <Slider label="Brightness" icon="sun" value={pulse.brightness} onchange={(value) => backend.setBrightness(value)} />
+      <Slider label={t("Brightness")} icon="sun" value={pulse.brightness} onchange={(value) => backend.setBrightness(value)} />
     {/if}
 
     <div class="shortcuts">
       {#each shortcuts as shortcut (shortcut.page)}
         <button class="tile" onclick={() => page(shortcut.page)}>
           <Icon name={shortcut.icon} size={17} />
-          <span>{shortcut.label}</span>
+          <span>{t(shortcut.label)}</span>
         </button>
       {/each}
       <button class="tile" onclick={settings}>
@@ -148,7 +149,7 @@
     min-width: 0;
     padding: 12px 14px 13px;
     border-radius: 18px;
-    text-align: left;
+    text-align: start;
   }
 
   .badge {
@@ -216,6 +217,8 @@
   }
 
   .transport {
+    /* previous, play, next: the same order everywhere */
+    direction: ltr;
     display: flex;
     align-items: center;
     gap: 2px;

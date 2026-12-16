@@ -1,6 +1,7 @@
 // Weather from Open-Meteo. No key, no account, and the only thing sent is the
 // coordinates of the place picked in settings. Nothing is asked for until a place is set.
 
+import { language } from "./i18n";
 import { isoDate } from "./format";
 import type { IconName } from "./Icon.svelte";
 import type { Place } from "./types";
@@ -26,7 +27,7 @@ interface Sky {
 
 // WMO weather interpretation codes, the way Open-Meteo reports them
 const skies: [number[], Sky][] = [
-  [[0], { label: "Clear", icon: "sun" }],
+  [[0], { label: "Clear sky", icon: "sun" }],
   [[1, 2], { label: "Partly cloudy", icon: "partly" }],
   [[3], { label: "Overcast", icon: "cloud" }],
   [[45, 48], { label: "Fog", icon: "fog" }],
@@ -65,7 +66,10 @@ export async function findPlaces(query: string): Promise<Place[]> {
     latitude: number;
     longitude: number;
   }
-  const url = `https://geocoding-api.open-meteo.com/v1/search?count=6&format=json&name=${encodeURIComponent(name)}`;
+  // place names come back in the language of the interface where the service has them
+  const url =
+    `https://geocoding-api.open-meteo.com/v1/search?count=6&format=json&language=${language().id}` +
+    `&name=${encodeURIComponent(name)}`;
   const found = await ask<{ results?: Hit[] }>(url);
   return (found.results ?? []).map((hit) => ({
     name: hit.name,

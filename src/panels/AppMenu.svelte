@@ -22,7 +22,7 @@
   }
 </script>
 
-<Panel width={248} anchor={target.x} label="Menu" snug>
+<Panel width={248} anchor={target.x} label={t("Menu")} snug>
   {#if app}
     <div class="heading clip">{app.name}</div>
 
@@ -32,7 +32,7 @@
           <Icon name="window" size={15} />
           <span class="clip">{window.title}</span>
         </button>
-        <button class="x" aria-label="Close {window.title}" onclick={() => backend.windowAction(window.id, "close")}>
+        <button class="x" aria-label={t("Close {name}", { name: window.title })} onclick={() => backend.windowAction(window.id, "close")}>
           <Icon name="close" size={13} />
         </button>
       </div>
@@ -44,18 +44,18 @@
 
     <button class="item" onclick={() => run(() => backend.appClicked(app.key, true))}>
       <Icon name="plus" size={15} />
-      <span>{app.windows.length > 0 ? "New window" : "Open"}</span>
+      <span>{app.windows.length > 0 ? t("New window") : t("Open")}</span>
     </button>
 
     {#if app.pinned}
       <button class="item" onclick={() => run(() => backend.unpin(app.key))}>
         <Icon name="unpin" size={15} />
-        <span>Unpin from dock</span>
+        <span>{t("Unpin from dock")}</span>
       </button>
     {:else}
       <button class="item" onclick={() => run(() => backend.pin({ key: app.key, name: app.name, icon: app.icon, launch: app.launch }))}>
         <Icon name="pin" size={15} />
-        <span>Pin to dock</span>
+        <span>{t("Pin to dock")}</span>
       </button>
     {/if}
 
@@ -65,29 +65,29 @@
         onclick={() => run(() => Promise.all(app.windows.map((window) => backend.windowAction(window.id, "close"))))}
       >
         <Icon name="close" size={15} />
-        <span>{app.windows.length > 1 ? `Close all ${app.windows.length} windows` : "Close window"}</span>
+        <span>{app.windows.length > 1 ? t("Close all {count} windows", { count: app.windows.length }) : t("Close window")}</span>
       </button>
     {/if}
   {:else if target.kind === "dock"}
     <button class="item" onclick={() => run(() => backend.openSettings())}>
       <Icon name="sliders" size={15} />
-      <span>Settings</span>
+      <span>{t("Settings")}</span>
     </button>
     <button
       class="item"
       onclick={() => run(() => change({ layout: dock.settings.layout === "pill" ? "bar" : "pill" }))}
     >
       <Icon name={dock.settings.layout === "pill" ? "bar" : "pill"} size={15} />
-      <span>Switch to {dock.settings.layout === "pill" ? "full-width bar" : "floating pill"}</span>
+      <span>{dock.settings.layout === "pill" ? t("Switch to full-width bar") : t("Switch to floating pill")}</span>
     </button>
     <button class="item" onclick={() => run(() => backend.openPage("taskmanager"))}>
       <Icon name="pulse" size={15} />
-      <span>Task Manager</span>
+      <span>{t("Task Manager")}</span>
     </button>
     <hr />
     <button class="item danger" onclick={() => run(() => backend.quit())}>
       <Icon name="power" size={15} />
-      <span>Restore taskbar and quit</span>
+      <span>{t("Restore taskbar and quit")}</span>
     </button>
   {:else if target.kind === "start"}
     <button class="item" onclick={() => run(() => backend.chooseStartImage())}>
@@ -125,7 +125,7 @@
     min-height: 34px;
     padding: 0 10px;
     border-radius: 10px;
-    text-align: left;
+    text-align: start;
     color: var(--ink);
     transition: background 0.1s;
   }
@@ -159,8 +159,8 @@
     flex: 1;
     min-width: 0;
     height: 34px;
-    padding-left: 10px;
-    text-align: left;
+    padding-inline-start: 10px;
+    text-align: start;
   }
 
   .x {

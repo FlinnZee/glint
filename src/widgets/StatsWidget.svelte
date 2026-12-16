@@ -8,9 +8,9 @@
 <button class="stats numeric" onclick={() => backend.openPage("taskmanager")} title={t("Open Task Manager")}>
   <Icon name="pulse" size={16} />
   <span>{dock.pulse.cpu}%</span>
-  <span class="faint">CPU</span>
+  <span class="faint">{t("CPU")}</span>
   <span>{dock.pulse.memory}%</span>
-  <span class="faint">RAM</span>
+  <span class="faint">{t("RAM")}</span>
 </button>
 
 <style>
@@ -33,13 +33,13 @@
   }
 
   .faint {
-    margin-right: 6px;
+    margin-inline-end: 6px;
     font-weight: 400;
     font-size: 11px;
     color: var(--ink-faint);
   }
 
   .faint:last-child {
-    margin-right: 0;
+    margin-inline-end: 0;
   }
 </style>
