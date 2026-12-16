@@ -36,6 +36,11 @@
 
   const settings = $derived(dock.settings);
 
+  // what the dock really shows, which is not always what was asked for
+  const glass = $derived(
+    settings.glass === "liquid" && dock.liquid ? "liquid" : settings.glass !== "solid" && dock.blur ? "blur" : "solid",
+  );
+
   onMount(async () => {
     about = await backend.about();
   });
@@ -192,15 +197,18 @@
 
         <Row
           title={t("Glass")}
-          hint={dock.blur
-            ? t("Blur shows what is behind the dock. Solid is easier on old graphics cards.")
-            : t("Blur needs Windows 11. On this system the glass is solid.")}
+          hint={glass === "liquid"
+            ? t("Liquid reads the picture behind the dock to bend it. Nothing of it is kept or sent. The dock stays out of screenshots meanwhile.")
+            : dock.blur
+              ? t("Blur shows what is behind the dock. Liquid bends it like a lens and costs more. Solid is easiest on old graphics cards.")
+              : t("Blur needs Windows 11. On this system the glass is solid.")}
         >
           <div class="segments">
-            <button class:on={dock.blur && settings.glass === "blur"} disabled={!dock.blur} onclick={() => change({ glass: "blur" })}>
-              {t("Blur")}
+            <button class:on={glass === "blur"} disabled={!dock.blur} onclick={() => change({ glass: "blur" })}>{t("Blur")}</button>
+            <button class:on={glass === "liquid"} disabled={!dock.liquid} onclick={() => change({ glass: "liquid" })}>
+              {t("Liquid")}
             </button>
-            <button class:on={!dock.blur || settings.glass === "solid"} onclick={() => change({ glass: "solid" })}>{t("Solid")}</button>
+            <button class:on={glass === "solid"} onclick={() => change({ glass: "solid" })}>{t("Solid")}</button>
           </div>
         </Row>
 

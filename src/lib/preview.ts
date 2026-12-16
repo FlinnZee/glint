@@ -36,7 +36,7 @@ export function requestedSettings(): Partial<Settings> {
   const layout = query.get("layout");
   if (layout === "bar" || layout === "pill") wanted.layout = layout;
   const glass = query.get("glass");
-  if (glass === "blur" || glass === "solid") wanted.glass = glass;
+  if (glass === "blur" || glass === "liquid" || glass === "solid") wanted.glass = glass;
   const accent = query.get("accent");
   if (accent && /^[0-9a-f]{6}$/i.test(accent)) wanted.accent = `#${accent}`;
   const language = query.get("language");

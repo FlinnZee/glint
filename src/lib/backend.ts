@@ -22,6 +22,7 @@ export const backend = {
 
   setShape: (glass: number[][], hot: number[][]) => call<void>("set_shape", { glass, hot }),
   dockReady: () => call<void>("dock_ready"),
+  lensFrame: (after: number) => call<ArrayBuffer>("lens_frame", { after }),
   reserve: (height: number) => call<void>("reserve", { height }),
   focusDock: () => call<void>("focus_dock"),
   releaseFocus: () => call<void>("release_focus"),

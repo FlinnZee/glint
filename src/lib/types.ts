@@ -1,7 +1,7 @@
 // Mirrors of the structs the backend serialises. Keep in step with src-tauri/src.
 
 export type Layout = "pill" | "bar";
-export type GlassKind = "blur" | "solid";
+export type GlassKind = "blur" | "liquid" | "solid";
 
 export interface Pin {
   key: string;
@@ -115,6 +115,7 @@ export interface About {
   repository: string;
   dataFolder: string;
   blur: boolean;
+  liquid: boolean;
 }
 
 export interface ClipItem {

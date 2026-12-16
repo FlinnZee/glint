@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::apps::{self, catalog, icons, screentime, watcher, windows, DockApp};
 use crate::config::{self, Pin, Settings};
-use crate::shell::{backdrop, sentinel, workarea};
+use crate::shell::{backdrop, lens, sentinel, workarea};
 use crate::system::{self, audio, brightness, clipboard, drives, media, network, power, Pulse};
 use crate::shell::{thumbs, tray};
 use crate::startbutton;
@@ -23,6 +23,8 @@ pub struct About {
     data_folder: String,
     /// Whether this system can blur what is behind the dock.
     blur: bool,
+    /// Whether it can do liquid glass, which needs the dock kept out of screen captures.
+    liquid: bool,
 }
 
 #[tauri::command]
@@ -33,6 +35,7 @@ pub fn about() -> About {
         repository: env!("CARGO_PKG_REPOSITORY"),
         data_folder: config::dir().to_string_lossy().into_owned(),
         blur: backdrop::available(),
+        liquid: lens::able(),
     }
 }
 
@@ -54,6 +57,12 @@ pub fn update_settings(app: AppHandle, changes: Value) -> Result<Settings, Strin
 #[tauri::command]
 pub fn set_shape(glass: Vec<[f64; 5]>, hot: Vec<[f64; 4]>) {
     dock::set_shape(&glass, &hot);
+}
+
+/// The picture behind the glass for liquid mode, as raw bytes. See `lens::picture`.
+#[tauri::command(async)]
+pub fn lens_frame(after: u32) -> tauri::ipc::Response {
+    tauri::ipc::Response::new(lens::picture(after, dock::origin()))
 }
 
 #[tauri::command]

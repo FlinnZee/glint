@@ -247,6 +247,13 @@ pub fn show(visible: bool) {
     }
 }
 
+/// Leaves the glass out of anything that reads the screen, see `lens`.
+pub fn hide_from_capture(on: bool) {
+    if let Some(hwnd) = window() {
+        super::lens::hide(hwnd, on);
+    }
+}
+
 /// `darkness` 0..1 is how strongly the blur is smoked. Main thread only.
 pub fn set_look(blur: bool, darkness: f32) {
     GLASS.with(|slot| {

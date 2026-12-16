@@ -159,7 +159,7 @@ const table: Record<string, string> = {
   "Icons swell under the cursor.": "Los iconos crecen bajo el cursor.",
   "Glass": "Cristal",
   "Blur shows what is behind the dock. Liquid bends it like a lens and costs more. Solid is easiest on old graphics cards.": "Desenfoque deja ver lo que hay detrás del Dock. Líquido lo curva como una lente y consume más. Sólido es lo más ligero para tarjetas gráficas antiguas.",
-  "Liquid reads the picture behind the dock to bend it. Nothing of it is kept or sent.": "Líquido lee la imagen que hay detrás del Dock para curvarla. Nada de ella se guarda ni se envía.",
+  "Liquid reads the picture behind the dock to bend it. Nothing of it is kept or sent. The dock stays out of screenshots meanwhile.": "Líquido lee la imagen que hay detrás del Dock para curvarla. Nada de ella se guarda ni se envía. Mientras esté activo, el Dock no sale en las capturas de pantalla.",
   "Blur needs Windows 11. On this system the glass is solid.": "El desenfoque necesita Windows 11. En este sistema el cristal es sólido.",
   "Blur": "Desenfoque",
   "Liquid": "Líquido",

@@ -20,6 +20,8 @@ pub enum Layout {
 #[serde(rename_all = "lowercase")]
 pub enum Glass {
     Blur,
+    /// Blur that also bends the picture at the edges. See shell/lens.rs for the cost.
+    Liquid,
     Solid,
 }
 

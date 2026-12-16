@@ -18,7 +18,7 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use config::{Glass, Settings};
 use shell::sentinel::Signal;
-use shell::{autostart, backdrop, guard, sentinel, taskbar, thumbs, tray, winkey};
+use shell::{autostart, backdrop, guard, lens, sentinel, taskbar, thumbs, tray, winkey};
 
 pub const GUARD_FLAG: &str = guard::FLAG;
 
@@ -104,7 +104,10 @@ pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Setting
         autostart::set(after.autostart);
     }
     if before.glass != after.glass || before.tint != after.tint {
-        backdrop::set_look(after.glass == Glass::Blur, after.tint);
+        backdrop::set_look(after.glass != Glass::Solid, after.tint);
+    }
+    if before.glass != after.glass {
+        set_liquid(app, after.glass == Glass::Liquid);
     }
     if before.pins != after.pins || before.hide_on_fullscreen != after.hide_on_fullscreen {
         apps::watcher::nudge();
@@ -119,6 +122,19 @@ pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Setting
         thumbs::previews(Vec::new());
     }
     announce_settings(app, after);
+}
+
+/// Liquid glass reads the screen, and the dock has to be out of that picture first.
+fn set_liquid(app: &AppHandle, on: bool) {
+    let on = on && lens::able();
+    if on && !dock::hide_from_capture(app, true) {
+        dock::hide_from_capture(app, false);
+        return;
+    }
+    lens::set_enabled(on);
+    if !on {
+        dock::hide_from_capture(app, false);
+    }
 }
 
 pub(crate) fn open_settings(app: &AppHandle) {
@@ -225,7 +241,12 @@ fn setup(app: &AppHandle) {
     }
 
     dock::prepare(app);
-    backdrop::set_look(settings.glass == Glass::Blur, settings.tint);
+    backdrop::set_look(settings.glass != Glass::Solid, settings.tint);
+    // Try once whether this Windows can leave a window out of the screen's picture.
+    // Liquid glass is only offered where it can.
+    lens::note_able(dock::hide_from_capture(app, true));
+    dock::hide_from_capture(app, false);
+    set_liquid(app, settings.glass == Glass::Liquid);
 
     guard::spawn();
     system::clipboard::set_enabled(settings.uses("clipboard"));
@@ -303,6 +324,7 @@ pub fn run() {
             ipc::tray_press,
             ipc::show_previews,
             ipc::set_icon_spots,
+            ipc::lens_frame,
             ipc::start_image,
             ipc::choose_start_image,
             ipc::clear_start_image,

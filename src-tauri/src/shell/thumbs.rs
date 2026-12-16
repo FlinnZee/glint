@@ -10,7 +10,7 @@
 //! into its icon when it is minimised.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -48,6 +48,8 @@ enum Job {
 
 static JOBS: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
+/// Whether the overlay is kept out of anything that reads the screen, see `lens`.
+static UNSEEN: AtomicBool = AtomicBool::new(false);
 /// Where each window was last seen while it was not minimised.
 static PLACES: Mutex<Option<HashMap<isize, RECT>>> = Mutex::new(None);
 
@@ -75,6 +77,14 @@ fn send(job: Job) {
 }
 
 /// Replaces the previews on screen with these. An empty list takes them all away.
+pub fn hide_from_capture(on: bool) {
+    UNSEEN.store(on, Ordering::SeqCst);
+    let raw = WINDOW.load(Ordering::SeqCst);
+    if raw != 0 {
+        super::lens::hide(handle(raw), on);
+    }
+}
+
 pub fn previews(shots: Vec<Shot>) {
     // nothing to clear if nothing was ever shown
     if shots.is_empty() && JOBS.get().is_none() {
@@ -318,6 +328,9 @@ fn create_window() -> Option<HWND> {
         )
         .ok()?;
         let _ = SetLayeredWindowAttributes(hwnd, Default::default(), 255, LWA_ALPHA);
+        if UNSEEN.load(Ordering::SeqCst) {
+            super::lens::hide(hwnd, true);
+        }
         Some(hwnd)
     }
 }

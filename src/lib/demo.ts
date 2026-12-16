@@ -197,9 +197,12 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
   const answer = (value: unknown) => structuredClone(value) as T;
   switch (command) {
     case "about":
-      return answer({ version: "0.1.0", author: "DRV0iD (NiMAA)", repository: "https://github.com/FlinnZee/glint", dataFolder: "%APPDATA%\\glint", blur: true });
+      return answer({ version: "0.1.0", author: "DRV0iD (NiMAA)", repository: "https://github.com/FlinnZee/glint", dataFolder: "%APPDATA%\\glint", blur: true, liquid: true });
     case "settings":
       return answer(settings);
+    case "lens_frame":
+      // no screen to read in a browser tab; the page shows blur instead
+      return answer(new ArrayBuffer(4));
     case "update_settings":
       settings = { ...settings, ...(args.changes as Partial<Settings>) };
       emit("settings", settings);

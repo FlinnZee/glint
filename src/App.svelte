@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Dock from "./dock/Dock.svelte";
+  import Lens from "./dock/Lens.svelte";
   import Settings from "./settings/Settings.svelte";
   import { language } from "./lib/i18n";
   import { markPreview } from "./lib/preview";
@@ -12,6 +13,14 @@
   markPreview();
 
   let ready = $state(false);
+
+  const liquid = $derived(dock.settings.glass === "liquid" && dock.liquid);
+  // Liquid glass is drawn from a picture of the screen. Until that arrives, and
+  // whenever it stops arriving, the surfaces look the way they do with blur.
+  const look = $derived.by(() => {
+    if (liquid && dock.lens) return "liquid";
+    return dock.blur && dock.settings.glass !== "solid" ? "blur" : "solid";
+  });
 
   onMount(() => {
     void connect().then(() => (ready = true));
@@ -26,7 +35,7 @@
     root.style.setProperty("--icon", `${dock.settings.iconSize}px`);
     root.style.setProperty("--tint", String(dock.settings.tint));
     // not `data-glass`: that attribute marks the surfaces themselves, see lib/shape.ts
-    root.dataset.look = dock.blur ? dock.settings.glass : "solid";
+    root.dataset.look = look;
   });
 
   $effect(() => {
@@ -40,6 +49,9 @@
   {#if view === "settings"}
     <Settings />
   {:else}
+    {#if liquid}
+      <Lens />
+    {/if}
     <Dock />
   {/if}
 {/if}

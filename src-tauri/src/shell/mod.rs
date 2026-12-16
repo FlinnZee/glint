@@ -4,6 +4,7 @@
 pub mod autostart;
 pub mod backdrop;
 pub mod guard;
+pub mod lens;
 pub mod motion;
 pub mod sentinel;
 pub mod taskbar;

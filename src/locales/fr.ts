@@ -159,7 +159,7 @@ const table: Record<string, string> = {
   "Icons swell under the cursor.": "Les icônes grossissent sous le curseur.",
   "Glass": "Verre",
   "Blur shows what is behind the dock. Liquid bends it like a lens and costs more. Solid is easiest on old graphics cards.": "Le flou laisse voir ce qui est derrière le Dock. Le liquide le déforme comme une lentille et coûte plus cher. L’opaque ménage le plus les vieilles cartes graphiques.",
-  "Liquid reads the picture behind the dock to bend it. Nothing of it is kept or sent.": "Le mode liquide lit l’image derrière le Dock pour la déformer. Rien n’en est conservé ni envoyé.",
+  "Liquid reads the picture behind the dock to bend it. Nothing of it is kept or sent. The dock stays out of screenshots meanwhile.": "Le mode liquide lit l’image derrière le Dock pour la déformer. Rien n’en est conservé ni envoyé. Tant qu’il est actif, le Dock n’apparaît pas sur les captures d’écran.",
   "Blur needs Windows 11. On this system the glass is solid.": "Le flou demande Windows 11. Sur ce système, le verre est opaque.",
   "Blur": "Flou",
   "Liquid": "Liquide",

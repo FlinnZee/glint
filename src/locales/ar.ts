@@ -159,7 +159,7 @@ const table: Record<string, string> = {
   "Icons swell under the cursor.": "تكبر الأيقونات تحت المؤشر.",
   "Glass": "الزجاج",
   "Blur shows what is behind the dock. Liquid bends it like a lens and costs more. Solid is easiest on old graphics cards.": "«ضبابي» يُظهر ما خلف Dock. «سائل» يكسره كالعدسة ويستهلك أكثر. «مصمت» هو الأخف على بطاقات الرسوم القديمة.",
-  "Liquid reads the picture behind the dock to bend it. Nothing of it is kept or sent.": "الوضع السائل يقرأ الصورة خلف Dock ليكسرها. لا يُحفظ منها شيء ولا يُرسل.",
+  "Liquid reads the picture behind the dock to bend it. Nothing of it is kept or sent. The dock stays out of screenshots meanwhile.": "الوضع السائل يقرأ الصورة خلف Dock ليكسرها. لا يُحفظ منها شيء ولا يُرسل. ولا يظهر Dock في لقطات الشاشة ما دام مفعّلًا.",
   "Blur needs Windows 11. On this system the glass is solid.": "الضبابية تحتاج إلى Windows 11. على هذا النظام يكون الزجاج مصمتًا.",
   "Blur": "ضبابي",
   "Liquid": "سائل",

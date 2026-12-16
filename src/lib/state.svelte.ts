@@ -56,6 +56,9 @@ export const dock = $state({
   tucked: false,
   /** False where the system cannot blur behind the dock; the glass is drawn solid then. */
   blur: true,
+  /** Whether liquid glass can be offered, and whether its picture of the screen is arriving. */
+  liquid: false,
+  lens: false,
 
   /** The app whose windows are previewed above its icon. */
   preview: null as { key: string; x: number } | null,
@@ -104,6 +107,7 @@ export async function connect(): Promise<void> {
     backend.about(),
   ]);
   dock.blur = about.blur;
+  dock.liquid = about.liquid;
   dock.settings = settings;
   dock.apps = apps;
   takePulse(pulse);

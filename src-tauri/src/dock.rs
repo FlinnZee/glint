@@ -24,7 +24,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::shell::backdrop::{self, Pane};
-use crate::shell::{sentinel, taskbar, winkey};
+use crate::shell::{lens, sentinel, taskbar, winkey};
 
 pub const LABEL: &str = "dock";
 
@@ -141,6 +141,26 @@ pub fn set_shape(glass: &[[f64; 5]], hot: &[[f64; 4]]) {
         .collect();
     backdrop::set_panes(&panes);
 
+    // liquid glass wants to know which part of the screen is behind all of it
+    let behind = panes.iter().fold(None, |all: Option<RECT>, pane| {
+        let one = RECT {
+            left: frame.x + pane.x.floor() as i32,
+            top: frame.y + pane.y.floor() as i32,
+            right: frame.x + (pane.x + pane.width).ceil() as i32,
+            bottom: frame.y + (pane.y + pane.height).ceil() as i32,
+        };
+        Some(match all {
+            Some(all) => RECT {
+                left: all.left.min(one.left),
+                top: all.top.min(one.top),
+                right: all.right.max(one.right),
+                bottom: all.bottom.max(one.bottom),
+            },
+            None => one,
+        })
+    });
+    lens::set_glass(behind);
+
     let rects: Vec<RECT> = hot
         .iter()
         .map(|h| RECT {
@@ -153,6 +173,20 @@ pub fn set_shape(glass: &[[f64; 5]], hot: &[[f64; 4]]) {
     if let Ok(mut current) = HOT.lock() {
         *current = rects;
     }
+}
+
+/// The top left corner of the dock window on the desktop, in physical pixels.
+pub fn origin() -> (i32, i32) {
+    FRAME.lock().map(|frame| (frame.x, frame.y)).unwrap_or((0, 0))
+}
+
+/// Takes the dock out of screenshots and recordings, or puts it back. Liquid glass
+/// needs it gone while it reads the screen. False if the system refused.
+pub fn hide_from_capture(app: &AppHandle, on: bool) -> bool {
+    let hidden = window(app).as_ref().and_then(raw).is_some_and(|hwnd| lens::hide(hwnd, on));
+    backdrop::hide_from_capture(on);
+    crate::shell::thumbs::hide_from_capture(on);
+    hidden
 }
 
 /// A rectangle in CSS pixels inside the dock window, as screen pixels.
