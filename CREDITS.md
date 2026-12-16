@@ -15,15 +15,20 @@ Two projects made me want to build this, and both are worth your time:
   Lucent showed that this problem deserves more than one safety net.
 
 Glint is its own implementation. It shares no source code, artwork or assets
-with either project, and it takes a different road in a few places (the glass
+with either project, and it takes a different road in a few places (the blur
 is drawn by the Windows compositor instead of by capturing the screen, for
 one). If you like Glint, go and star those two as well.
+
+## Data
+
+Weather comes from [Open-Meteo](https://open-meteo.com), which offers it
+without a key or an account, under CC BY 4.0.
 
 ## Built with
 
 | | |
 |---|---|
-| [Tauri](https://tauri.app) | window, webview and installer |
+| [Tauri](https://tauri.app) | window, webview, installer and updater |
 | [Svelte](https://svelte.dev) | the interface |
 | [windows-rs](https://github.com/microsoft/windows-rs) | every call into Windows |
 | [Vite](https://vite.dev) | front end build |
