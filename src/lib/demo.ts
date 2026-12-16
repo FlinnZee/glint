@@ -199,7 +199,7 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
   const answer = (value: unknown) => structuredClone(value) as T;
   switch (command) {
     case "about":
-      return answer({ version: "0.1.0", author: "DRV0iD (NiMAA)", repository: "https://github.com/FlinnZee/glint", dataFolder: "%APPDATA%\\glint", blur: true, liquid: true });
+      return answer({ version: "0.2.0", author: "DRV0iD (NiMAA)", repository: "https://github.com/FlinnZee/glint", dataFolder: "%APPDATA%\\glint", blur: true, liquid: true });
     case "settings":
       return answer(settings);
     case "update_status":
