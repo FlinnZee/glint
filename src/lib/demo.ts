@@ -2,7 +2,7 @@
 // behaviour: it only has to answer the same commands with believable data.
 
 import { isoDate } from "./format";
-import { requestedSettings } from "./preview";
+import { requestedSettings, wallpaperFrame } from "./preview";
 import type { ClipItem, DockApp, Drive, Installed, Pulse, ScreenTime, Settings } from "./types";
 
 type Handler = (payload: unknown) => void;
@@ -210,8 +210,8 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
       emit("update", { state: "current" });
       return answer({ state: "current" });
     case "lens_frame":
-      // no screen to read in a browser tab; the page shows blur instead
-      return answer(new ArrayBuffer(4));
+      // no screen to read in a browser tab, so the painted wallpaper plays its part
+      return wallpaperFrame(args.after as number) as T;
     case "update_settings":
       settings = { ...settings, ...(args.changes as Partial<Settings>) };
       emit("settings", settings);
