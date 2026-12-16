@@ -2,13 +2,16 @@
   import { onMount } from "svelte";
   import Dock from "./dock/Dock.svelte";
   import Lens from "./dock/Lens.svelte";
+  import Mirror from "./dock/Mirror.svelte";
   import Settings from "./settings/Settings.svelte";
   import { language } from "./lib/i18n";
   import { markPreview } from "./lib/preview";
   import { connect, dock } from "./lib/state.svelte";
 
-  // one bundle, two windows: the settings window loads the same page with ?view=settings
-  const view = new URLSearchParams(location.search).get("view") === "settings" ? "settings" : "dock";
+  // one bundle for every window: the settings window loads the same page with
+  // ?view=settings, a dock on another screen with ?view=mirror
+  const asked = new URLSearchParams(location.search).get("view");
+  const view = asked === "settings" || asked === "mirror" ? asked : "dock";
   document.documentElement.dataset.view = view;
   markPreview();
 
@@ -18,6 +21,8 @@
   // Liquid glass is drawn from a picture of the screen. Until that arrives, and
   // whenever it stops arriving, the surfaces look the way they do with blur.
   const look = $derived.by(() => {
+    // nothing is behind the copies on the other screens to blur or bend
+    if (view === "mirror") return "solid";
     if (liquid && dock.lens) return "liquid";
     return dock.blur && dock.settings.glass !== "solid" ? "blur" : "solid";
   });
@@ -48,6 +53,8 @@
 {#if ready}
   {#if view === "settings"}
     <Settings />
+  {:else if view === "mirror"}
+    <Mirror />
   {:else}
     {#if liquid}
       <Lens />

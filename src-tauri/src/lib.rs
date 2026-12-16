@@ -2,6 +2,7 @@ mod apps;
 mod config;
 mod dock;
 mod ipc;
+mod mirrors;
 mod shell;
 mod startbutton;
 mod system;
@@ -118,6 +119,9 @@ pub(crate) fn apply_settings(app: &AppHandle, before: &Settings, after: &Setting
     if before.minimize_animation != after.minimize_animation {
         set_minimise_animation(after.minimize_animation);
     }
+    if before.all_monitors != after.all_monitors {
+        mirrors::sync(app);
+    }
     if before.previews && !after.previews {
         thumbs::previews(Vec::new());
     }
@@ -190,6 +194,7 @@ fn on_signal(app: &AppHandle, signal: Signal) {
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || dock::place(&handle));
             let _ = app.emit("screen", ());
+            mirrors::sync(app);
             apps::watcher::nudge();
         }
         Signal::Foreground => apps::watcher::nudge(),
@@ -269,6 +274,7 @@ fn setup(app: &AppHandle) {
         taskbar::take_over();
     }
     dock::place(app);
+    mirrors::sync(app);
     dock::watch_pointer(app.clone());
 
     apps::watcher::start(app.clone());
@@ -325,6 +331,7 @@ pub fn run() {
             ipc::show_previews,
             ipc::set_icon_spots,
             ipc::lens_frame,
+            ipc::mirror_size,
             ipc::start_image,
             ipc::choose_start_image,
             ipc::clear_start_image,

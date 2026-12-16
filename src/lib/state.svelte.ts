@@ -22,6 +22,7 @@ const defaults: Settings = {
   fahrenheit: false,
   winKey: true,
   previews: true,
+  allMonitors: false,
   minimizeAnimation: false,
   startImage: null,
   language: "system",

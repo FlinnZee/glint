@@ -333,6 +333,10 @@
           <Switch on={settings.winKey} label={t("Windows key opens the launcher")} onchange={(winKey) => change({ winKey })} />
         </Row>
 
+        <Row title={t("A dock on every screen")} hint={t("Experimental. The other screens get a copy of the dock.")}>
+          <Switch on={settings.allMonitors} label={t("A dock on every screen")} onchange={(allMonitors) => change({ allMonitors })} />
+        </Row>
+
         <Row title={t("Window previews")} hint={t("Rest the mouse on a running app to see its windows, live.")}>
           <Switch on={settings.previews} label={t("Window previews")} onchange={(previews) => change({ previews })} />
         </Row>

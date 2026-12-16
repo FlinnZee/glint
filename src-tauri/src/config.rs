@@ -86,6 +86,8 @@ pub struct Settings {
     pub minimize_animation: bool,
     /// File name of the picture on the start button, inside the settings folder.
     pub start_image: Option<String>,
+    /// A smaller dock on every other monitor. Experimental.
+    pub all_monitors: bool,
     /// A language the interface knows, or "system" to follow Windows.
     pub language: String,
     pub pins: Vec<Pin>,
@@ -117,6 +119,7 @@ impl Default for Settings {
             previews: true,
             minimize_animation: false,
             start_image: None,
+            all_monitors: false,
             language: "system".into(),
             pins: Vec::new(),
             seeded: false,

@@ -166,6 +166,9 @@ fn run(app: AppHandle, wake: mpsc::Receiver<()>) {
             covered = now_covered;
             dock::set_obscured(&app, covered);
         }
+        if settings.all_monitors {
+            crate::mirrors::step(&app, if now_covered { windows::screen_of(front) } else { None });
+        }
 
         // Capped, so a laptop that slept for a night does not book eight hours.
         let since = looked.elapsed().min(Duration::from_secs(2));

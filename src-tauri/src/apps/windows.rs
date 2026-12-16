@@ -213,6 +213,16 @@ pub fn close(raw: isize) {
     }
 }
 
+/// The monitor a window is on, as a rectangle on the desktop.
+pub fn screen_of(raw: isize) -> Option<RECT> {
+    unsafe {
+        let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        GetMonitorInfoW(MonitorFromWindow(handle(raw), MONITOR_DEFAULTTONEAREST), &mut info)
+            .as_bool()
+            .then_some(info.rcMonitor)
+    }
+}
+
 /// True when the window covers its whole monitor: a game, a video, a presentation.
 pub fn covers_screen(raw: isize) -> bool {
     if raw == 0 {

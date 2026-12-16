@@ -61,6 +61,7 @@ let settings: Settings = {
   fahrenheit: false,
   winKey: true,
   previews: true,
+  allMonitors: false,
   minimizeAnimation: false,
   language: "system",
   startImage: null,

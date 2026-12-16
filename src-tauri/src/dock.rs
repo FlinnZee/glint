@@ -54,7 +54,7 @@ fn raw(window: &WebviewWindow) -> Option<HWND> {
     window.hwnd().ok()
 }
 
-fn edit_ex_style(hwnd: HWND, set: u32, clear: u32) {
+pub(crate) fn edit_ex_style(hwnd: HWND, set: u32, clear: u32) {
     unsafe {
         let now = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
         let wanted = (now | set as isize) & !(clear as isize);

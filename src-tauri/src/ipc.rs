@@ -65,6 +65,12 @@ pub fn lens_frame(after: u32) -> tauri::ipc::Response {
     tauri::ipc::Response::new(lens::picture(after, dock::origin()))
 }
 
+/// From the page of a dock on another screen: how large its bar is, in CSS pixels.
+#[tauri::command]
+pub fn mirror_size(window: tauri::WebviewWindow, width: f64, height: f64, fill: bool) {
+    crate::mirrors::resized(&window, width, height, fill);
+}
+
 #[tauri::command]
 pub fn dock_ready(app: AppHandle) {
     dock::reveal(&app);

@@ -49,6 +49,7 @@ export interface Settings {
   fahrenheit: boolean;
   winKey: boolean;
   previews: boolean;
+  allMonitors: boolean;
   minimizeAnimation: boolean;
   startImage: string | null;
   /** A language id from lib/i18n, or "system". */
